@@ -11,10 +11,10 @@ export interface BudgetSegment {
 const DEFAULT_PALETTE = [
   "#2A2729",
   "#C98A9A",
-  "#F3D58D",
+  "#C79A4B",
   "#8D556C",
   "#93A587",
-  "#D9C7BE",
+  "#EADFE2",
 ];
 
 interface BudgetDonutProps {
@@ -112,9 +112,9 @@ export function BudgetDonut({
             />
           ))}
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
           <span className="text-[11px] text-muted-foreground">{centerTitle}</span>
-          <span className="text-xs font-bold text-foreground tabular-nums truncate max-w-[84px]">
+          <span className="text-sm font-bold text-foreground tabular-nums truncate max-w-[88px]">
             {centerValue}
           </span>
         </div>

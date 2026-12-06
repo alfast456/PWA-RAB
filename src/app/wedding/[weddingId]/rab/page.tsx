@@ -94,7 +94,9 @@ export default function RabPage() {
   const loading = loadingC || loadingI || loadingS;
 
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "AMAN" | "OVER">("ALL");
   const [seedingTemplates, setSeedingTemplates] = useState(false);
+  const [creatingSingleCat, setCreatingSingleCat] = useState<string | null>(null);
 
   const [catDialogOpen, setCatDialogOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
@@ -127,6 +129,8 @@ export default function RabPage() {
   const isOver = remaining < 0;
   const usedPct =
     totalBudget > 0 ? Math.min(100, Math.round((totalActual / totalBudget) * 100)) : 0;
+  const avgPerItem =
+    items.length > 0 ? Math.round(totalBudget / items.length) : 0;
 
   const donutSegments = categories.map((cat) => {
     const totals = getCategoryTotal(cat.id);
@@ -136,8 +140,18 @@ export default function RabPage() {
     };
   });
 
+  const overCount = categories.filter((cat) => {
+    const t = getCategoryTotal(cat.id);
+    return t.actual > t.budget && t.budget > 0;
+  }).length;
+
   const normalizedQuery = search.trim().toLowerCase();
   const visibleCategories = categories.filter((cat) => {
+    const t = getCategoryTotal(cat.id);
+    const catIsOver = t.actual > t.budget && t.budget > 0;
+    if (statusFilter === "OVER" && !catIsOver) return false;
+    if (statusFilter === "AMAN" && catIsOver) return false;
+
     if (!normalizedQuery) return true;
     if (cat.name.toLowerCase().includes(normalizedQuery)) return true;
     return getCategoryItems(cat.id).some(
@@ -146,6 +160,26 @@ export default function RabPage() {
         (i.notes ?? "").toLowerCase().includes(normalizedQuery)
     );
   });
+
+  const createSingleStarterCategory = async (name: string) => {
+    setCreatingSingleCat(name);
+    try {
+      const res = await fetch(`/api/wedding/${weddingId}/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        mutateCat([...categories, created], false);
+        toast.success(`Kategori "${name}" ditambahkan`);
+      } else {
+        toast.error("Gagal menambahkan kategori");
+      }
+    } finally {
+      setCreatingSingleCat(null);
+    }
+  };
 
   const seedStarterCategories = async () => {
     setSeedingTemplates(true);
@@ -315,34 +349,28 @@ export default function RabPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6 space-y-5">
+      {/* Header Row matching FigCraft S4 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="hidden md:block font-display text-2xl">Anggaran RAB</h2>
-
-        <div className="relative flex-1 md:flex-initial md:w-72 print:hidden">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kategori atau item..."
-            className="pl-9 h-10 rounded-xl bg-card"
-            aria-label="Cari kategori atau item RAB"
-          />
+        <div>
+          <h2 className="hidden md:block font-display font-semibold text-2xl">
+            Anggaran RAB
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2 print:hidden">
+        <div className="flex items-center gap-2 print:hidden ml-auto">
           <div className="hidden sm:flex items-center gap-2">
             <Button
               variant="outline"
               onClick={handleExportCsv}
               disabled={categories.length === 0 && items.length === 0}
-              className="h-10 rounded-xl"
+              className="h-10 rounded-xl bg-card"
             >
               <Download className="w-4 h-4 mr-2" /> Export CSV
             </Button>
             <Button
               variant="outline"
               onClick={() => window.print()}
-              className="h-10 rounded-xl"
+              className="h-10 rounded-xl bg-card"
             >
               <Printer className="w-4 h-4 mr-2" /> PDF
             </Button>
@@ -353,7 +381,7 @@ export default function RabPage() {
               <Button
                 variant="outline"
                 size="icon"
-                className="sm:hidden h-10 w-10 rounded-xl"
+                className="sm:hidden h-10 w-10 rounded-xl bg-card"
                 aria-label="Menu export RAB"
               >
                 <MoreHorizontal className="w-4 h-4" />
@@ -378,45 +406,94 @@ export default function RabPage() {
         </div>
       </div>
 
-      {/* Tactile Budget Summary & Donut Breakdown Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Search & Filter Strip (FigCraft S4) */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 print:hidden">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari kategori atau item"
+            className="pl-9 h-10 rounded-xl bg-card"
+            aria-label="Cari kategori atau item RAB"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+          {[
+            { id: "ALL" as const, label: `Semua (${categories.length})` },
+            { id: "AMAN" as const, label: `Aman (${categories.length - overCount})` },
+            { id: "OVER" as const, label: `Over (${overCount})` },
+          ].map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`px-3.5 py-2 rounded-full text-xs font-medium shrink-0 cursor-pointer motion-safe:transition-colors ${
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-[#F7EFF1] text-foreground border border-border hover:bg-card"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tactile Hero Ledger Summary & Donut Breakdown Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card className="rounded-2xl tactile-card">
-          <CardContent className="p-6 space-y-5">
+          <CardContent className="p-5 sm:p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs text-muted-foreground">Total Anggaran</p>
-                <p className="font-display text-3xl font-bold tabular-nums mt-1">
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Total Anggaran
+                </p>
+                <p className="font-display text-2xl sm:text-3xl font-semibold tabular-nums mt-1">
                   {formatRupiah(totalBudget)}
                 </p>
               </div>
               <StatusBadge variant={isOver ? "over" : "aman"} />
             </div>
 
-            <div className="space-y-2">
-              <Progress value={usedPct} className="h-2.5 bg-muted" />
-              <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                <span>
-                  Terpakai {formatRupiah(totalActual)} ({usedPct}%)
+            <div className="space-y-1.5">
+              <Progress value={usedPct} className="h-2.5 bg-[#F7EFF1]" />
+              <div className="flex items-center justify-between text-xs tabular-nums">
+                <span className="text-muted-foreground">
+                  Terpakai {formatCompactRupiah(totalActual)} ({usedPct}%)
                 </span>
-                <span>Sisa {formatRupiah(remaining)}</span>
+                <span className="font-semibold text-primary">
+                  Sisa {formatCompactRupiah(remaining)}
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="rounded-xl bg-muted/60 p-3 border border-border">
+            <div className="grid grid-cols-3 gap-2.5 pt-1">
+              <div className="rounded-xl bg-[#F7EFF1]/80 p-2.5 sm:p-3 border border-border">
                 <span className="block text-[11px] text-muted-foreground">
-                  Total Kategori
+                  Kategori
                 </span>
-                <span className="font-display text-lg font-bold tabular-nums">
-                  {categories.length} Kategori
+                <span className="font-display text-sm sm:text-base font-semibold tabular-nums">
+                  {categories.length} Aktif
                 </span>
               </div>
-              <div className="rounded-xl bg-muted/60 p-3 border border-border">
+              <div className="rounded-xl bg-[#F7EFF1]/80 p-2.5 sm:p-3 border border-border">
                 <span className="block text-[11px] text-muted-foreground">
-                  Total Item RAB
+                  Item RAB
                 </span>
-                <span className="font-display text-lg font-bold tabular-nums">
+                <span className="font-display text-sm sm:text-base font-semibold tabular-nums">
                   {items.length} Item
+                </span>
+              </div>
+              <div className="rounded-xl bg-[#F7EFF1]/80 p-2.5 sm:p-3 border border-border">
+                <span className="block text-[11px] text-muted-foreground">
+                  Rata/Item
+                </span>
+                <span className="font-display text-sm sm:text-base font-semibold tabular-nums">
+                  {formatCompactRupiah(avgPerItem)}
                 </span>
               </div>
             </div>
@@ -424,10 +501,15 @@ export default function RabPage() {
         </Card>
 
         <Card className="rounded-2xl tactile-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="font-display text-lg">Rincian Anggaran</CardTitle>
+          <CardHeader className="pb-2 flex-row items-baseline justify-between space-y-0">
+            <CardTitle className="font-display text-lg">Alokasi Terpakai</CardTitle>
+            <span className="text-[11px] text-muted-foreground">
+              {donutSegments.length > 0
+                ? `Top ${Math.min(6, donutSegments.length)} kategori`
+                : "Ringkasan"}
+            </span>
           </CardHeader>
-          <CardContent className="p-6 pt-2">
+          <CardContent className="p-5 sm:p-6 pt-2">
             <BudgetDonut
               segments={donutSegments}
               centerTitle="Terpakai"
@@ -437,36 +519,67 @@ export default function RabPage() {
         </Card>
       </div>
 
-      {/* Category Ledger Cards */}
+      {/* Category Ledger Cards (FigCraft S4 & S13) */}
       <div className="space-y-5">
         {categories.length === 0 ? (
-          <EmptyStateCard
-            icon={<Wallet className="w-6 h-6" />}
-            title="Belum ada kategori anggaran"
-            description="Mulai cepat dengan template kategori pernikahan standar atau buat kategori manual."
-            action={
-              <>
-                <Button
-                  onClick={seedStarterCategories}
-                  disabled={seedingTemplates}
-                  className="h-11 rounded-xl"
-                >
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {seedingTemplates ? "Menyiapkan Template..." : "Gunakan Template Kategori"}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={openAddCategory}
-                  className="h-11 rounded-xl"
-                >
-                  <Plus className="w-4 h-4 mr-2" /> Buat Manual
-                </Button>
-              </>
-            }
-          />
+          <>
+            <EmptyStateCard
+              icon={<Wallet className="w-6 h-6" />}
+              title="Belum ada kategori anggaran"
+              description="Mulai cepat dengan template kategori pernikahan standar atau buat kategori manual."
+              action={
+                <>
+                  <Button
+                    onClick={seedStarterCategories}
+                    disabled={seedingTemplates}
+                    className="h-11 rounded-xl"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {seedingTemplates ? "Menyiapkan Template..." : "Gunakan Template Kategori"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={openAddCategory}
+                    className="h-11 rounded-xl bg-card"
+                  >
+                    <Plus className="w-4 h-4 mr-2" /> Buat Manual
+                  </Button>
+                </>
+              }
+            />
+
+            <Card className="rounded-2xl tactile-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-display text-base">
+                  5 Template Kategori Pemula
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Pilih satu kategori di bawah untuk langsung menambahkannya ke RAB
+                </p>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                {STARTER_CATEGORIES.map((tpl) => (
+                  <button
+                    key={tpl}
+                    type="button"
+                    disabled={seedingTemplates || creatingSingleCat === tpl}
+                    onClick={() => createSingleStarterCategory(tpl)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7EFF1] hover:bg-primary/10 border border-border text-xs font-semibold text-foreground cursor-pointer motion-safe:transition-colors disabled:opacity-50"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-primary" />
+                    {creatingSingleCat === tpl ? `Menambah ${tpl}...` : tpl}
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          </>
         ) : visibleCategories.length === 0 ? (
           <EmptyStateCard
-            description={`Tidak ada kategori atau item yang cocok dengan "${search}".`}
+            description={
+              normalizedQuery
+                ? `Tidak ada kategori atau item yang cocok dengan "${search}".`
+                : "Tidak ada kategori pada filter status yang dipilih."
+            }
           />
         ) : (
           visibleCategories.map((cat) => {
@@ -488,15 +601,19 @@ export default function RabPage() {
                 : 0;
 
             return (
-              <Card key={cat.id} className="rounded-2xl tactile-card">
-                <CardContent className="p-5 sm:p-6 space-y-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex-1 min-w-[200px]">
-                      <SectionHeading
-                        title={cat.name}
-                        value={formatRupiah(totals.budget)}
-                        className="mb-0"
-                      />
+              <div key={cat.id} className="space-y-2.5">
+                <div className="space-y-1.5 px-0.5">
+                  <SectionHeading
+                    title={cat.name}
+                    value={formatRupiah(totals.budget)}
+                    className="mb-0"
+                  />
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 flex-1 max-w-xs">
+                      <Progress value={catPct} className="h-1.5 bg-border flex-1" />
+                      <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+                        {catPct}%
+                      </span>
                     </div>
                     <StatusBadge
                       variant={catOver ? "over" : "aman"}
@@ -506,114 +623,117 @@ export default function RabPage() {
                           : `Hemat ${formatCompactRupiah(catDelta)}`
                       }
                     />
-                    <div className="flex items-center gap-1 print:hidden">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openEditCategory(cat)}
+                  </div>
+                </div>
+
+                <Card className="rounded-2xl tactile-card overflow-hidden">
+                  <CardContent className="p-0">
+                    {catItems.length === 0 ? (
+                      <p className="text-sm text-muted-foreground px-5 py-4">
+                        Belum ada item pada kategori ini.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-border/70 px-5">
+                        {catItems.map((item) => (
+                          <LedgerRow
+                            key={item.id}
+                            label={item.name}
+                            value={`${formatCompactRupiah(item.actualAmount)} / ${formatCompactRupiah(item.budgetAmount)}`}
+                            sublabel={item.notes || undefined}
+                            className="border-b-0"
+                          >
+                            <div className="flex items-center gap-1 print:hidden">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => openEditItem(item)}
+                                aria-label={`Edit ${item.name}`}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                    aria-label={`Hapus ${item.name}`}
+                                  >
+                                    <Trash className="w-3.5 h-3.5" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Hapus Item</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Item &quot;{item.name}&quot; akan dihapus.
+                                      Lanjutkan?
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => deleteItem(item.id)}>
+                                      Hapus
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </LedgerRow>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="bg-[#F7EFF1]/85 border-t border-border/80 px-5 py-2.5 flex items-center justify-between gap-3 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => openAddItem(cat.id)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline cursor-pointer"
                       >
-                        <Pencil className="w-4 h-4 mr-1.5" /> Edit
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <Trash className="w-4 h-4 mr-1.5" /> Hapus
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Hapus Kategori</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Kategori &quot;{cat.name}&quot; dan semua item di
-                              dalamnya akan dihapus. Lanjutkan?
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Batal</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteCategory(cat.id)}>
-                              Hapus
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </div>
+                        <Plus className="w-3.5 h-3.5" /> Tambah Item ke {cat.name}
+                      </button>
 
-                  <div className="space-y-1">
-                    <Progress value={catPct} className="h-1.5 bg-muted" />
-                    <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
-                      <span>Realisasi {formatRupiah(totals.actual)}</span>
-                      <span>{catPct}%</span>
-                    </div>
-                  </div>
-
-                  {catItems.length === 0 ? (
-                    <p className="text-sm text-muted-foreground pl-1">
-                      Belum ada item.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-border/70">
-                      {catItems.map((item) => (
-                        <LedgerRow
-                          key={item.id}
-                          label={item.name}
-                          value={`${formatRupiah(item.actualAmount)} / ${formatRupiah(item.budgetAmount)}`}
-                          sublabel={item.notes || undefined}
-                          className="border-b-0"
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                          onClick={() => openEditCategory(cat)}
                         >
-                          <div className="flex items-center gap-1 print:hidden">
+                          <Pencil className="w-3.5 h-3.5 mr-1" /> Edit
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
                             <Button
                               variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => openEditItem(item)}
-                              aria-label={`Edit ${item.name}`}
+                              size="sm"
+                              className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive"
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              <Trash className="w-3.5 h-3.5 mr-1" /> Hapus
                             </Button>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                  aria-label={`Hapus ${item.name}`}
-                                >
-                                  <Trash className="w-3.5 h-3.5" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Hapus Item</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Item &quot;{item.name}&quot; akan dihapus.
-                                    Lanjutkan?
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Batal</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => deleteItem(item.id)}>
-                                    Hapus
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        </LedgerRow>
-                      ))}
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Hapus Kategori</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Kategori &quot;{cat.name}&quot; dan semua item di
+                                dalamnya akan dihapus. Lanjutkan?
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deleteCategory(cat.id)}>
+                                Hapus
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </div>
-                  )}
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-xl h-10 print:hidden"
-                    onClick={() => openAddItem(cat.id)}
-                  >
-                    <Plus className="w-4 h-4 mr-2" /> Tambah Item
-                  </Button>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
             );
           })
         )}
@@ -621,9 +741,40 @@ export default function RabPage() {
 
       <div className="md:hidden print:hidden">
         <StickyActionBar>
-          <Button onClick={openAddCategory} size="lg" className="w-full h-11 rounded-xl">
-            <Plus className="w-4 h-4 mr-2" /> Tambah Kategori
-          </Button>
+          {categories.length === 0 ? (
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <Button
+                variant="outline"
+                onClick={openAddCategory}
+                className="h-11 rounded-xl bg-card"
+              >
+                <Plus className="w-4 h-4 mr-1.5" /> Buat Manual
+              </Button>
+              <Button
+                onClick={seedStarterCategories}
+                disabled={seedingTemplates}
+                className="h-11 rounded-xl"
+              >
+                <Sparkles className="w-4 h-4 mr-1.5" /> Pakai Template
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 w-full">
+              <Button
+                variant="outline"
+                onClick={openAddCategory}
+                className="h-11 rounded-xl bg-card"
+              >
+                <Plus className="w-4 h-4 mr-1.5" /> Kategori
+              </Button>
+              <Button
+                onClick={() => openAddItem(categories[0].id)}
+                className="h-11 rounded-xl"
+              >
+                <Plus className="w-4 h-4 mr-1.5" /> Item RAB
+              </Button>
+            </div>
+          )}
         </StickyActionBar>
       </div>
 
