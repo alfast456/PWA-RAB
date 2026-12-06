@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { WifiOff, Download, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -8,13 +8,24 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+function subscribeOnlineStatus(callback: () => void) {
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
 /**
  * Registers the PWA service worker, surfaces a clear offline indicator banner,
  * and offers a lightweight install prompt when supported by the browser.
  */
 export function PwaStatus() {
-  const [isOffline, setIsOffline] = useState(() =>
-    typeof navigator !== "undefined" ? !navigator.onLine : false
+  const isOffline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    () => !navigator.onLine,
+    () => false
   );
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -29,20 +40,14 @@ export function PwaStatus() {
         });
     }
 
-    const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallEvent(e as BeforeInstallPromptEvent);
     };
 
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
 
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
     };
   }, []);
@@ -80,7 +85,7 @@ export function PwaStatus() {
             className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            Install App
+            Pasang Aplikasi
           </button>
           <button
             type="button"

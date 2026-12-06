@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FCF9F7" />
+  <title>Offline — Wedding RAB Planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: #FCF9F7;
+      color: #2A2729;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      max-width: 420px;
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid #EADFE2;
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 2px 10px -2px rgba(42, 39, 41, 0.05), 0 1px 3px rgba(42, 39, 41, 0.04);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #F4E7EC;
+      color: #8D556C;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.25;
+      color: #2A2729;
+    }
+    p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #66585C;
+    }
+    .btn {
+      display: inline-block;
+      background: #8D556C;
+      color: #FFFFFF;
+      text-decoration: none;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #774559;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">Mode Offline</span>
+    <h1>Koneksi Internet Terputus</h1>
+    <p>
+      Halaman ini belum tersimpan di cache offline Anda. Aktifkan kembali koneksi internet untuk memuat data RAB terbaru.
+    </p>
+    <button class="btn" type="button" onclick="window.location.reload()">
+      Coba Muat Ulang
+    </button>
+  </main>
+</body>
+</html>

@@ -1,13 +1,15 @@
-const CACHE_VERSION = "wedding-rab-v1";
+const CACHE_VERSION = "wedding-rab-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const API_CACHE = `${CACHE_VERSION}-api`;
 
 const PRECACHE_URLS = [
+  "/offline.html",
   "/manifest.json",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
   "/icons/apple-touch-icon.png",
+  "/images/pwa-rab-diorama.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -56,11 +58,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first / stale-while-revalidate for static assets
+  // Cache-first / stale-while-revalidate for static assets & diorama art
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
-    url.pathname === "/manifest.json"
+    url.pathname.startsWith("/images/") ||
+    url.pathname === "/manifest.json" ||
+    url.pathname === "/offline.html"
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -77,7 +81,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with cached page fallback for navigation & visited pages
+  // Network-first with cached page fallback, then styled /offline.html
   if (request.mode === "navigate" || request.headers.get("accept")?.includes("text/html")) {
     event.respondWith(
       fetch(request)
@@ -88,7 +92,10 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request))
+        .catch(async () => {
+          const cached = await caches.match(request);
+          return cached || caches.match("/offline.html");
+        })
     );
   }
 });

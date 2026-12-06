@@ -18,6 +18,11 @@ export const metadata: Metadata = {
   title: "Wedding RAB Planner",
   description: "Rencana Anggaran Biaya Pernikahan Anda",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Wedding RAB Planner",
+  },
   icons: {
     icon: "/icons/icon-192x192.png",
     apple: "/icons/apple-touch-icon.png",
@@ -25,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FBF4F1",
+  themeColor: "#FCF9F7",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
