@@ -202,8 +202,20 @@ export default function EventsPage() {
 
       {error && (
         <Card className="rounded-2xl tactile-card border-destructive/40">
-          <CardContent className="p-4 text-sm text-destructive">
-            Gagal memuat daftar acara. Pastikan migrasi database (`npx prisma db push`) sudah dijalankan.
+          <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
+            <span>
+              Gagal memuat daftar acara:{" "}
+              {error instanceof Error ? error.message : "Terjadi kesalahan server."}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => mutate()}
+              className="rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10"
+            >
+              Coba Lagi
+            </Button>
           </CardContent>
         </Card>
       )}

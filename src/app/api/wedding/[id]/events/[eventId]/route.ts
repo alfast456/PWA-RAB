@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { withEventSchemaRecovery } from "@/lib/ensure-event-table";
 import { assertWeddingMember } from "@/lib/tenant-guard";
 import { eventUpdateSchema } from "@/lib/validators/event";
 
@@ -21,7 +22,9 @@ export async function PATCH(
     const { id, eventId } = await params;
     await assertWeddingMember(session.user.id, id);
 
-    const existing = await prisma.event.findFirst({ where: { id: eventId } });
+    const existing = await withEventSchemaRecovery(() =>
+      prisma.event.findFirst({ where: { id: eventId } })
+    );
     if (!existing || existing.weddingId !== id) {
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: "Acara tidak ditemukan" } },
@@ -85,7 +88,9 @@ export async function DELETE(
     const { id, eventId } = await params;
     await assertWeddingMember(session.user.id, id);
 
-    const existing = await prisma.event.findFirst({ where: { id: eventId } });
+    const existing = await withEventSchemaRecovery(() =>
+      prisma.event.findFirst({ where: { id: eventId } })
+    );
     if (!existing || existing.weddingId !== id) {
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: "Acara tidak ditemukan" } },

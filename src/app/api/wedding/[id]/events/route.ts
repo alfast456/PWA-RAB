@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { withEventSchemaRecovery } from "@/lib/ensure-event-table";
 import { assertWeddingMember } from "@/lib/tenant-guard";
 import { eventCreateSchema } from "@/lib/validators/event";
 
@@ -21,10 +22,12 @@ export async function GET(
     const { id } = await params;
     await assertWeddingMember(session.user.id, id);
 
-    const events = await prisma.event.findMany({
-      where: { weddingId: id },
-      orderBy: [{ eventDate: "asc" }, { createdAt: "desc" }],
-    });
+    const events = await withEventSchemaRecovery(() =>
+      prisma.event.findMany({
+        where: { weddingId: id },
+        orderBy: [{ eventDate: "asc" }, { createdAt: "desc" }],
+      })
+    );
 
     return NextResponse.json(events);
   } catch (error) {
@@ -61,17 +64,19 @@ export async function POST(
     const body = await request.json();
     const parsed = eventCreateSchema.parse(body);
 
-    const event = await prisma.event.create({
-      data: {
-        weddingId: id,
-        title: parsed.title,
-        category: parsed.category ?? "Wedding",
-        eventDate: parsed.eventDate ? new Date(parsed.eventDate) : null,
-        location: parsed.location,
-        status: parsed.status ?? "PLANNING",
-        notes: parsed.notes,
-      },
-    });
+    const event = await withEventSchemaRecovery(() =>
+      prisma.event.create({
+        data: {
+          weddingId: id,
+          title: parsed.title,
+          category: parsed.category ?? "Wedding",
+          eventDate: parsed.eventDate ? new Date(parsed.eventDate) : null,
+          location: parsed.location,
+          status: parsed.status ?? "PLANNING",
+          notes: parsed.notes,
+        },
+      })
+    );
 
     return NextResponse.json(event, { status: 201 });
   } catch (error) {
