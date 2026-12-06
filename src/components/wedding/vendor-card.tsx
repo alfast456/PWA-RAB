@@ -1,10 +1,13 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 interface VendorCardProps {
   category?: string;
   name: string;
   location?: string | null;
+  contractAmount?: number | null;
+  paidAmount?: number;
   contractLabel?: string;
   headerActions?: React.ReactNode;
   children?: React.ReactNode;
@@ -12,20 +15,35 @@ interface VendorCardProps {
   className?: string;
 }
 
+const fmtIdr = (amount: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  }).format(amount);
+
 /**
  * Tactile vendor card matching the FigCraft VendorCard component,
- * pairing a handcrafted pastel vignette medallion with contract and payment details.
+ * pairing a handcrafted pastel vignette medallion with contract progress and payment details.
  */
 export function VendorCard({
   category = "Vendor",
   name,
   location,
+  contractAmount,
+  paidAmount = 0,
   contractLabel,
   headerActions,
   children,
   footer,
   className,
 }: VendorCardProps) {
+  const hasContract = typeof contractAmount === "number" && contractAmount > 0;
+  const remaining = hasContract ? Math.max(0, contractAmount - paidAmount) : 0;
+  const pct = hasContract
+    ? Math.min(100, Math.round((paidAmount / contractAmount) * 100))
+    : 0;
+
   return (
     <div
       className={cn(
@@ -47,10 +65,13 @@ export function VendorCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-muted-foreground truncate">
+            <span className="inline-block text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full truncate max-w-full">
               {category}
             </span>
-            <h3 className="font-display text-lg sm:text-xl font-bold text-foreground truncate" title={name}>
+            <h3
+              className="font-display text-lg sm:text-xl font-bold text-foreground truncate mt-1"
+              title={name}
+            >
               {name}
             </h3>
             {location && (
@@ -58,7 +79,7 @@ export function VendorCard({
                 {location}
               </p>
             )}
-            {contractLabel && (
+            {contractLabel && !hasContract && (
               <p className="text-xs font-semibold text-primary mt-1.5 tabular-nums">
                 {contractLabel}
               </p>
@@ -68,6 +89,22 @@ export function VendorCard({
 
         {headerActions && <div className="shrink-0">{headerActions}</div>}
       </div>
+
+      {hasContract && (
+        <div className="rounded-xl bg-muted/55 border border-border/80 p-3 mb-4 space-y-1.5">
+          <div className="flex items-center justify-between text-xs tabular-nums">
+            <span className="text-muted-foreground">
+              Terbayar <strong className="text-foreground">{fmtIdr(paidAmount)}</strong>
+            </span>
+            <span className="font-semibold text-primary">{pct}%</span>
+          </div>
+          <Progress value={pct} className="h-1.5 bg-muted" />
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+            <span>Kontrak {fmtIdr(contractAmount)}</span>
+            <span>Sisa {fmtIdr(remaining)}</span>
+          </div>
+        </div>
+      )}
 
       {children && <div className="flex-1 flex flex-col">{children}</div>}
       {footer && <div className="mt-4 pt-2">{footer}</div>}

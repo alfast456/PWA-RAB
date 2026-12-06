@@ -1,14 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
+import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 import { LedgerRow } from "@/components/wedding/ledger-row";
 import { StatusBadge } from "@/components/wedding/status-badge";
 import { SectionHeading } from "@/components/wedding/section-heading";
+import { PageSkeleton } from "@/components/wedding/page-skeleton";
 import {
   CheckCircle2,
   Wallet,
@@ -17,7 +30,9 @@ import {
   Store,
   CheckSquare,
   Users,
-  ArrowRight,
+  CalendarDays,
+  Pencil,
+  Save,
 } from "lucide-react";
 
 interface Summary {
@@ -73,17 +88,52 @@ export default function WeddingDashboardPage() {
     `/api/wedding/${weddingId}/summary`,
     fetcher
   );
-  const { data: wedding } = useSWR<WeddingInfo>(
+  const { data: wedding, mutate: mutateWedding } = useSWR<WeddingInfo>(
     `/api/wedding/${weddingId}`,
     fetcher
   );
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-6 text-muted-foreground">
-        Memuat...
-      </div>
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [savingWedding, setSavingWedding] = useState(false);
+
+  const openEditWedding = () => {
+    setEditName(wedding?.name ?? "");
+    setEditDate(
+      wedding?.weddingDate
+        ? new Date(wedding.weddingDate).toISOString().split("T")[0]
+        : ""
     );
+    setEditOpen(true);
+  };
+
+  const saveWeddingInfo = async () => {
+    setSavingWedding(true);
+    try {
+      const res = await fetch(`/api/wedding/${weddingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          weddingDate: editDate || null,
+        }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        mutateWedding(wedding ? { ...wedding, ...updated } : updated, false);
+        toast.success("Info pernikahan diperbarui");
+        setEditOpen(false);
+      } else {
+        toast.error("Gagal menyimpan info pernikahan");
+      }
+    } finally {
+      setSavingWedding(false);
+    }
+  };
+
+  if (loading) {
+    return <PageSkeleton variant="overview" />;
   }
 
   if (!summary) {
@@ -134,6 +184,12 @@ export default function WeddingDashboardPage() {
       icon: Store,
     },
     {
+      href: `/wedding/${weddingId}/events`,
+      title: "Acara Pernikahan",
+      sub: "Lamaran, Akad & Resepsi",
+      icon: CalendarDays,
+    },
+    {
       href: `/wedding/${weddingId}/members`,
       title: "Kolaborasi Partner",
       sub: `${wedding?.members?.length ?? 1} Anggota Aktif`,
@@ -142,11 +198,13 @@ export default function WeddingDashboardPage() {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-6">
-      <SectionHeading title="Ringkasan" />
+    <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6 space-y-6">
+      <div className="hidden md:block">
+        <SectionHeading title="Ringkasan" />
+      </div>
 
       {/* Tactile Hero Wedding Date & Countdown Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#48524B] text-white p-6 sm:p-7 tactile-card">
+      <div className="relative overflow-hidden rounded-3xl bg-[#48524B] text-white p-5 sm:p-7 tactile-card">
         <div
           aria-hidden="true"
           className="absolute -right-8 -top-8 w-44 h-44 rounded-full bg-[#C98A9A]/25"
@@ -165,33 +223,36 @@ export default function WeddingDashboardPage() {
             </h1>
           </div>
 
-          {countdown ? (
-            <div className="inline-flex items-center gap-3 self-start md:self-auto rounded-2xl bg-[#2A2729]/90 px-4 py-2.5 text-xs font-semibold tracking-wide tabular-nums border border-white/10">
-              {countdown.isPast ? (
-                <span>Hari H Telah Tiba</span>
-              ) : (
-                <>
-                  <span>{countdown.weeks} MINGGU</span>
-                  <span className="text-white/40">•</span>
-                  <span>{countdown.days} HARI</span>
-                  <span className="text-white/40">•</span>
-                  <span>{countdown.hours} JAM</span>
-                </>
-              )}
-            </div>
-          ) : (
-            <Link
-              href="/wedding"
-              className="inline-flex items-center gap-2 self-start rounded-2xl bg-[#2A2729]/85 px-4 py-2 text-xs font-medium text-white hover:bg-[#2A2729]"
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            {countdown && (
+              <div className="inline-flex items-center gap-3 rounded-2xl bg-[#2A2729]/90 px-4 py-2.5 text-xs font-semibold tracking-wide tabular-nums border border-white/10">
+                {countdown.isPast ? (
+                  <span>Hari H Telah Tiba</span>
+                ) : (
+                  <>
+                    <span>{countdown.weeks} MINGGU</span>
+                    <span className="text-white/40">•</span>
+                    <span>{countdown.days} HARI</span>
+                    <span className="text-white/40">•</span>
+                    <span>{countdown.hours} JAM</span>
+                  </>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={openEditWedding}
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 px-3.5 py-2.5 text-xs font-medium text-white transition-colors cursor-pointer"
             >
-              Atur Tanggal <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          )}
+              <Pencil className="w-3.5 h-3.5" />
+              {countdown ? "Edit Info" : "Atur Tanggal"}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* 2x2 Tactile Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <Card className="rounded-2xl tactile-card">
           <CardContent className="p-4 sm:p-5 space-y-2">
             <div className="w-8 h-8 rounded-full bg-[#E9F0E6] text-[#526C49] flex items-center justify-center">
@@ -264,7 +325,7 @@ export default function WeddingDashboardPage() {
         <h2 className="font-display text-lg font-semibold text-foreground">
           Lanjut Merencanakan
         </h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           {quickLinks.map((item) => {
             const Icon = item.icon;
             return (
@@ -388,6 +449,48 @@ export default function WeddingDashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Sheet open={editOpen} onOpenChange={setEditOpen}>
+        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
+          <SheetHeader className="p-6 pb-0">
+            <SheetTitle>Edit Info Pernikahan</SheetTitle>
+            <SheetDescription>
+              Perbarui nama wedding dan tanggal hari H untuk countdown.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto flex-1 p-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="wName">Nama Wedding</Label>
+              <Input
+                id="wName"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="wDate">Tanggal Pernikahan</Label>
+              <Input
+                id="wDate"
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
+            <Button
+              size="lg"
+              className="w-full h-11 rounded-xl"
+              onClick={saveWeddingInfo}
+              disabled={savingWedding || !editName.trim()}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {savingWedding ? "Menyimpan..." : "Simpan Perubahan"}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

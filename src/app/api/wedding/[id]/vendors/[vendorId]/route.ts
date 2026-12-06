@@ -55,6 +55,9 @@ export async function PATCH(
         ...(contact !== undefined && { contact }),
         ...(totalContract !== undefined && { totalContract }),
       },
+      include: {
+        category: { select: { id: true, name: true } },
+      },
     });
 
     return NextResponse.json(updated);

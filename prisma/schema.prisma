@@ -25,6 +25,7 @@ model Wedding {
   categories   Category[]
   vendors      Vendor[]
   tasks        Task[]
+  events       Event[]
 }
 
 enum MemberRole {
@@ -138,4 +139,28 @@ model Task {
 
   @@index([weddingId])
   @@index([dueDate])
+}
+
+
+enum EventStatus {
+  PLANNING
+  UPCOMING
+  COMPLETED
+}
+
+model Event {
+  id        String      @id @default(cuid())
+  weddingId String
+  title     String
+  category  String      @default("Wedding")
+  eventDate DateTime?
+  location  String?
+  status    EventStatus @default(PLANNING)
+  notes     String?     @db.Text
+  createdAt DateTime    @default(now())
+
+  wedding   Wedding     @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  @@index([weddingId])
+  @@index([eventDate])
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
+import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -39,14 +40,21 @@ import { StatusBadge } from "@/components/wedding/status-badge";
 import { SectionHeading } from "@/components/wedding/section-heading";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
 import { VendorCard } from "@/components/wedding/vendor-card";
+import { PageSkeleton } from "@/components/wedding/page-skeleton";
 import { Plus, Pencil, Trash, CheckCircle, Save } from "lucide-react";
+
+interface Category {
+  id: string;
+  name: string;
+}
 
 interface Vendor {
   id: string;
   name: string;
+  categoryId?: string | null;
   contact?: string | null;
   totalContract?: number | null;
-  category?: { name: string } | null;
+  category?: { id: string; name: string } | null;
 }
 
 interface Payment {
@@ -80,9 +88,14 @@ export default function VendorsPage() {
     `/api/wedding/${weddingId}/payments`,
     fetcher
   );
+  const { data: cData } = useSWR(
+    `/api/wedding/${weddingId}/categories`,
+    fetcher
+  );
 
   const vendors: Vendor[] = Array.isArray(vData) ? vData : [];
   const payments: Payment[] = Array.isArray(pData) ? pData : [];
+  const categories: Category[] = Array.isArray(cData) ? cData : [];
   const loading = loadingV || loadingP;
 
   const [tab, setTab] = useState<"SEMUA" | "AKTIF" | "LUNAS">("SEMUA");
@@ -90,6 +103,7 @@ export default function VendorsPage() {
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [vendorName, setVendorName] = useState("");
+  const [vendorCategoryId, setVendorCategoryId] = useState("none");
   const [vendorContact, setVendorContact] = useState("");
   const [vendorContract, setVendorContract] = useState("");
 
@@ -102,6 +116,7 @@ export default function VendorsPage() {
   const openAddVendor = () => {
     setEditingVendor(null);
     setVendorName("");
+    setVendorCategoryId("none");
     setVendorContact("");
     setVendorContract("");
     setVendorDialogOpen(true);
@@ -110,6 +125,7 @@ export default function VendorsPage() {
   const openEditVendor = (v: Vendor) => {
     setEditingVendor(v);
     setVendorName(v.name);
+    setVendorCategoryId(v.categoryId || v.category?.id || "none");
     setVendorContact(v.contact || "");
     setVendorContract(v.totalContract ? String(v.totalContract) : "");
     setVendorDialogOpen(true);
@@ -118,6 +134,7 @@ export default function VendorsPage() {
   const saveVendor = async () => {
     const payload = {
       name: vendorName,
+      categoryId: vendorCategoryId !== "none" ? vendorCategoryId : undefined,
       contact: vendorContact || undefined,
       totalContract: parseFloat(vendorContract) || undefined,
     };
@@ -127,7 +144,10 @@ export default function VendorsPage() {
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            ...payload,
+            categoryId: vendorCategoryId !== "none" ? vendorCategoryId : null,
+          }),
         }
       );
       if (res.ok) {
@@ -136,6 +156,9 @@ export default function VendorsPage() {
           vendors.map((v) => (v.id === updated.id ? updated : v)),
           false
         );
+        toast.success("Data vendor diperbarui");
+      } else {
+        toast.error("Gagal memperbarui vendor");
       }
     } else {
       const res = await fetch(`/api/wedding/${weddingId}/vendors`, {
@@ -146,6 +169,9 @@ export default function VendorsPage() {
       if (res.ok) {
         const created = await res.json();
         mutateVendors([...vendors, created], false);
+        toast.success("Vendor ditambahkan");
+      } else {
+        toast.error("Gagal menambah vendor");
       }
     }
     setVendorDialogOpen(false);
@@ -164,6 +190,9 @@ export default function VendorsPage() {
         payments.filter((p) => p.vendorId !== id),
         false
       );
+      toast.success("Vendor dihapus");
+    } else {
+      toast.error("Gagal menghapus vendor");
     }
   };
 
@@ -189,6 +218,9 @@ export default function VendorsPage() {
     if (res.ok) {
       const created = await res.json();
       mutatePayments([...payments, created], false);
+      toast.success("Jadwal pembayaran ditambahkan");
+    } else {
+      toast.error("Gagal menambah pembayaran");
     }
     setPaymentDialogOpen(false);
   };
@@ -208,6 +240,9 @@ export default function VendorsPage() {
         payments.map((p) => (p.id === id ? updated : p)),
         false
       );
+      toast.success("Pembayaran ditandai lunas");
+    } else {
+      toast.error("Gagal memperbarui status pembayaran");
     }
   };
 
@@ -220,6 +255,9 @@ export default function VendorsPage() {
         payments.filter((p) => p.id !== id),
         false
       );
+      toast.success("Pembayaran dihapus");
+    } else {
+      toast.error("Gagal menghapus pembayaran");
     }
   };
 
@@ -242,18 +280,14 @@ export default function VendorsPage() {
   });
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center p-6 text-muted-foreground">
-        Memuat...
-      </div>
-    );
+    return <PageSkeleton variant="cards" />;
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6 space-y-5">
+      <div className="hidden md:flex items-center justify-between">
         <h2 className="font-display text-2xl">Daftar Vendor</h2>
-        <Button onClick={openAddVendor} className="hidden md:flex h-11 rounded-xl">
+        <Button onClick={openAddVendor} className="h-11 rounded-xl">
           <Plus className="w-4 h-4 mr-2" /> Tambah Vendor
         </Button>
       </div>
@@ -273,13 +307,13 @@ export default function VendorsPage() {
             value="AKTIF"
             className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
           >
-            Shortlists
+            Aktif
           </TabsTrigger>
           <TabsTrigger
             value="LUNAS"
             className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
           >
-            Finalized / Lunas
+            Lunas
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -296,15 +330,18 @@ export default function VendorsPage() {
         )}
         {filteredVendors.map((v) => {
           const vPayments = payments.filter((p) => p.vendorId === v.id);
+          const paidAmount = vPayments
+            .filter((p) => p.status === "SUDAH_BAYAR")
+            .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
           return (
             <VendorCard
               key={v.id}
               category={v.category?.name || "Vendor"}
               name={v.name}
               location={v.contact}
-              contractLabel={
-                v.totalContract ? `Kontrak: ${fmt(v.totalContract)}` : undefined
-              }
+              contractAmount={v.totalContract ? Number(v.totalContract) : undefined}
+              paidAmount={paidAmount}
               headerActions={
                 <div className="flex items-center gap-1">
                   <Button
@@ -451,6 +488,22 @@ export default function VendorsPage() {
                   onChange={(e) => setVendorName(e.target.value)}
                   required
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Kategori RAB</Label>
+                <Select value={vendorCategoryId} onValueChange={setVendorCategoryId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pilih kategori (opsional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Tanpa Kategori</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vContact">Kontak / Lokasi</Label>

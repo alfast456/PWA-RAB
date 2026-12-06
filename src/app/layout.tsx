@@ -18,6 +18,10 @@ export const metadata: Metadata = {
   title: "Wedding RAB Planner",
   description: "Rencana Anggaran Biaya Pernikahan Anda",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icons/icon-192x192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

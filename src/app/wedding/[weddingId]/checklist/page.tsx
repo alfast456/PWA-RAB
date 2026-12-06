@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
+import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/select";
 import { StatusBadge } from "@/components/wedding/status-badge";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
+import { PageSkeleton } from "@/components/wedding/page-skeleton";
 import { Plus, Trash, Save, Pencil } from "lucide-react";
 
 interface Task {
@@ -73,12 +75,39 @@ export default function ChecklistPage() {
   const loading = loadingT || loadingM;
 
   const [filter, setFilter] = useState("SEMUA");
+  const [quickTitle, setQuickTitle] = useState("");
+  const [addingQuick, setAddingQuick] = useState(false);
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskDueDate, setTaskDueDate] = useState("");
   const [taskAssigned, setTaskAssigned] = useState("");
   const [taskStatus, setTaskStatus] = useState("BELUM");
+
+  const handleQuickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = quickTitle.trim();
+    if (!title || addingQuick) return;
+    setAddingQuick(true);
+    try {
+      const res = await fetch(`/api/wedding/${weddingId}/tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        mutateTasks([...tasks, created], false);
+        setQuickTitle("");
+        toast.success("Task ditambahkan");
+      } else {
+        toast.error("Gagal menambah task");
+      }
+    } finally {
+      setAddingQuick(false);
+    }
+  };
 
   const saveTask = async () => {
     const payload = {
@@ -103,6 +132,9 @@ export default function ChecklistPage() {
           tasks.map((t) => (t.id === updated.id ? updated : t)),
           false
         );
+        toast.success("Task diperbarui");
+      } else {
+        toast.error("Gagal memperbarui task");
       }
     } else {
       const res = await fetch(`/api/wedding/${weddingId}/tasks`, {
@@ -113,6 +145,9 @@ export default function ChecklistPage() {
       if (res.ok) {
         const created = await res.json();
         mutateTasks([...tasks, created], false);
+        toast.success("Task ditambahkan");
+      } else {
+        toast.error("Gagal menambah task");
       }
     }
     setDialogOpen(false);
@@ -131,6 +166,9 @@ export default function ChecklistPage() {
         tasks.map((t) => (t.id === taskId ? updated : t)),
         false
       );
+      toast.success(isDone ? "Task ditandai selesai" : "Task dibuka kembali");
+    } else {
+      toast.error("Gagal mengubah status task");
     }
   };
 
@@ -143,6 +181,9 @@ export default function ChecklistPage() {
         tasks.filter((t) => t.id !== taskId),
         false
       );
+      toast.success("Task dihapus");
+    } else {
+      toast.error("Gagal menghapus task");
     }
   };
 
@@ -190,19 +231,15 @@ export default function ChecklistPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center p-6 text-muted-foreground">
-        Memuat...
-      </div>
-    );
+    return <PageSkeleton variant="list" />;
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="w-full max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6 space-y-5">
+      <div className="hidden md:flex items-center justify-between">
         <h2 className="font-display text-2xl">Checklist Persiapan</h2>
-        <Button className="hidden md:flex h-11 rounded-xl" onClick={openAddTask}>
-          <Plus className="w-4 h-4 mr-2" /> Tambah Task
+        <Button className="h-11 rounded-xl" onClick={openAddTask}>
+          <Plus className="w-4 h-4 mr-2" /> Tambah Detail Task
         </Button>
       </div>
 
@@ -218,6 +255,25 @@ export default function ChecklistPage() {
           <Progress value={progressVal} className="h-2.5 bg-muted" />
         </CardContent>
       </Card>
+
+      {/* Inline Quick-Add Input */}
+      <form onSubmit={handleQuickAdd} className="flex gap-2">
+        <Input
+          value={quickTitle}
+          onChange={(e) => setQuickTitle(e.target.value)}
+          placeholder="Tambah cepat tugas (mis. Fitting kebaya)..."
+          className="h-11 rounded-xl bg-card flex-1"
+          aria-label="Tambah cepat tugas"
+        />
+        <Button
+          type="submit"
+          disabled={!quickTitle.trim() || addingQuick}
+          className="h-11 rounded-xl px-4 shrink-0"
+        >
+          <Plus className="w-4 h-4 sm:mr-1.5" />
+          <span className="hidden sm:inline">Tambah</span>
+        </Button>
+      </form>
 
       <Tabs value={filter} onValueChange={setFilter}>
         <TabsList className="flex w-full bg-transparent p-0 gap-2 overflow-x-auto justify-start rounded-none h-auto">
@@ -335,7 +391,7 @@ export default function ChecklistPage() {
       <div className="md:hidden">
         <StickyActionBar>
           <Button size="lg" className="w-full h-11 rounded-xl" onClick={openAddTask}>
-            <Plus className="w-4 h-4 mr-2" /> Tambah Task
+            <Plus className="w-4 h-4 mr-2" /> Tambah Detail Task
           </Button>
         </StickyActionBar>
       </div>

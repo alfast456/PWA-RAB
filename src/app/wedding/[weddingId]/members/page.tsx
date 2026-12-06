@@ -2,12 +2,14 @@
 
 import { useState, use } from "react";
 import useSWR from "swr";
+import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { PageSkeleton } from "@/components/wedding/page-skeleton";
 
 interface Member {
   id: string;
@@ -45,17 +47,24 @@ export default function MembersPage({ params }: { params: Promise<{ weddingId: s
     const data = await res.json();
 
     if (!res.ok) {
-      setError(data.error?.message || "Gagal mengundang");
+      const msg = data.error?.message || "Gagal mengundang";
+      setError(msg);
+      toast.error(msg);
     } else {
       setSuccess("Partner berhasil diundang");
+      toast.success("Partner berhasil diundang");
       setEmail("");
       mutate([...members, data], false);
     }
   };
 
+  if (loading) {
+    return <PageSkeleton variant="list" className="max-w-lg" />;
+  }
+
   return (
-    <div className="max-w-lg mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-6">
-      <h2 className="text-2xl font-display">Kolaborasi Partner</h2>
+    <div className="max-w-lg mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6 space-y-6">
+      <h2 className="hidden md:block text-2xl font-display">Kolaborasi Partner</h2>
 
       <Card className="rounded-2xl tactile-card">
         <CardHeader>
@@ -88,9 +97,7 @@ export default function MembersPage({ params }: { params: Promise<{ weddingId: s
           <CardTitle className="text-lg font-display">Daftar Anggota</CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <p className="text-muted-foreground text-sm">Memuat...</p>
-          ) : members.length === 0 ? (
+          {members.length === 0 ? (
             <p className="text-muted-foreground text-sm">Belum ada anggota.</p>
           ) : (
             <div className="space-y-0">
@@ -100,8 +107,10 @@ export default function MembersPage({ params }: { params: Promise<{ weddingId: s
                   <div className="flex items-center justify-between py-3 gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 ${
-                          m.role === "OWNER" ? "bg-primary" : "bg-[#C98A9A]"
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                          m.role === "OWNER"
+                            ? "bg-primary text-white"
+                            : "bg-[#F1D2D4] text-[#2A2729]"
                         }`}
                       >
                         {m.user.name.slice(0, 1).toUpperCase()}

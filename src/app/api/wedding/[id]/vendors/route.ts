@@ -24,6 +24,7 @@ export async function GET(
     const vendors = await prisma.vendor.findMany({
       where: { weddingId: id },
       include: {
+        category: { select: { id: true, name: true } },
         _count: { select: { payments: true } },
       },
     });
@@ -83,6 +84,9 @@ export async function POST(
         categoryId: parsed.categoryId,
         contact: parsed.contact,
         totalContract: parsed.totalContract,
+      },
+      include: {
+        category: { select: { id: true, name: true } },
       },
     });
 
