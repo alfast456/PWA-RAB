@@ -46,4 +46,27 @@ describe("buildRabCsv", () => {
     assert.equal(lines.length, 2);
     assert.equal(lines[1], "TOTAL RAB,,0,0,0,");
   });
+
+  it("coerces Prisma Decimal string values arithmetically in CSV totals", () => {
+    const csv = buildRabCsv(
+      [{ id: "c1", name: "Seserahan" }],
+      [
+        {
+          categoryId: "c1",
+          name: "Baju tidur",
+          budgetAmount: "500000.00" as unknown as number,
+          actualAmount: "0.00" as unknown as number,
+        },
+        {
+          categoryId: "c1",
+          name: "Payung",
+          budgetAmount: "150000.00" as unknown as number,
+          actualAmount: "0.00" as unknown as number,
+        },
+      ]
+    );
+    const lines = csv.slice(1).split("\r\n");
+    assert.equal(lines[3], "Subtotal Seserahan,,650000,0,650000,");
+    assert.equal(lines[4], "TOTAL RAB,,650000,0,650000,");
+  });
 });

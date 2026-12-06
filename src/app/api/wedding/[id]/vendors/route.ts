@@ -29,7 +29,12 @@ export async function GET(
       },
     });
 
-    return NextResponse.json(vendors);
+    return NextResponse.json(
+      vendors.map((v) => ({
+        ...v,
+        totalContract: v.totalContract !== null ? Number(v.totalContract) : null,
+      }))
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(
@@ -90,7 +95,13 @@ export async function POST(
       },
     });
 
-    return NextResponse.json(vendor, { status: 201 });
+    return NextResponse.json(
+      {
+        ...vendor,
+        totalContract: vendor.totalContract !== null ? Number(vendor.totalContract) : null,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(

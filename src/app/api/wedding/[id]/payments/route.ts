@@ -56,7 +56,12 @@ export async function GET(
       });
     }
 
-    return NextResponse.json(payments);
+    return NextResponse.json(
+      payments.map((p) => ({
+        ...p,
+        amount: Number(p.amount),
+      }))
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(
@@ -112,7 +117,13 @@ export async function POST(
       include: { vendor: true },
     });
 
-    return NextResponse.json(payment, { status: 201 });
+    return NextResponse.json(
+      {
+        ...payment,
+        amount: Number(payment.amount),
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(

@@ -45,7 +45,11 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json({
+      ...updated,
+      budgetAmount: Number(updated.budgetAmount),
+      actualAmount: Number(updated.actualAmount),
+    });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(

@@ -5,24 +5,33 @@ const idrFormatter = new Intl.NumberFormat("id-ID", {
 });
 
 /**
+ * Safely coerces numeric or Prisma Decimal string values into a finite number.
+ */
+export function toSafeNumber(value: unknown): number {
+  const num = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(num) ? num : 0;
+}
+
+/**
  * Formats an amount in Indonesian Rupiah (e.g. "Rp 12.500.000").
  */
-export function formatRupiah(amount: number): string {
-  return idrFormatter.format(amount);
+export function formatRupiah(amount: number | string): string {
+  return idrFormatter.format(toSafeNumber(amount));
 }
 
 /**
  * Formats large Rupiah values concisely for metric tiles and chart centers
  * (e.g. "Rp 186jt", "Rp 1.2M").
  */
-export function formatCompactRupiah(amount: number): string {
-  if (Math.abs(amount) >= 1_000_000_000) {
-    return `Rp ${(amount / 1_000_000_000).toFixed(1).replace(".0", "")}M`;
+export function formatCompactRupiah(amount: number | string): string {
+  const num = toSafeNumber(amount);
+  if (Math.abs(num) >= 1_000_000_000) {
+    return `Rp ${(num / 1_000_000_000).toFixed(1).replace(".0", "")}M`;
   }
-  if (Math.abs(amount) >= 1_000_000) {
-    return `Rp ${(amount / 1_000_000).toFixed(1).replace(".0", "")}jt`;
+  if (Math.abs(num) >= 1_000_000) {
+    return `Rp ${(num / 1_000_000).toFixed(1).replace(".0", "")}jt`;
   }
-  return formatRupiah(amount);
+  return formatRupiah(num);
 }
 
 /**

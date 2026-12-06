@@ -14,9 +14,13 @@ export function SectionHeading({ title, value, className }: SectionHeadingProps)
         className
       )}
     >
-      <h3 className="text-lg sm:text-xl min-w-0 break-words">{title}</h3>
+      <h3 className="text-base sm:text-xl font-semibold min-w-0 break-words">
+        {title}
+      </h3>
       {value && (
-        <span className="text-lg sm:text-xl tabular-nums shrink-0">{value}</span>
+        <span className="text-base sm:text-xl font-semibold text-primary tabular-nums shrink-0">
+          {value}
+        </span>
       )}
     </div>
   );

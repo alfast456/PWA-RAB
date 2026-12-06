@@ -4,7 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
-import { formatRupiah, formatCompactRupiah } from "@/lib/format";
+import { formatRupiah, formatCompactRupiah, toSafeNumber } from "@/lib/format";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -117,16 +117,23 @@ export default function RabPage() {
   const getCategoryTotal = (catId: string) => {
     const catItems = getCategoryItems(catId);
     return {
-      budget: catItems.reduce((s, i) => s + i.budgetAmount, 0),
-      actual: catItems.reduce((s, i) => s + i.actualAmount, 0),
+      budget: catItems.reduce((s, i) => s + toSafeNumber(i.budgetAmount), 0),
+      actual: catItems.reduce((s, i) => s + toSafeNumber(i.actualAmount), 0),
     };
   };
 
   const totalBudget =
-    summary?.totalBudget ?? items.reduce((s, i) => s + i.budgetAmount, 0);
+    summary?.totalBudget !== undefined
+      ? toSafeNumber(summary.totalBudget)
+      : items.reduce((s, i) => s + toSafeNumber(i.budgetAmount), 0);
   const totalActual =
-    summary?.totalActual ?? items.reduce((s, i) => s + i.actualAmount, 0);
-  const remaining = summary?.remaining ?? totalBudget - totalActual;
+    summary?.totalActual !== undefined
+      ? toSafeNumber(summary.totalActual)
+      : items.reduce((s, i) => s + toSafeNumber(i.actualAmount), 0);
+  const remaining =
+    summary?.remaining !== undefined
+      ? toSafeNumber(summary.remaining)
+      : totalBudget - totalActual;
   const isOver = remaining < 0;
   const usedPct =
     totalBudget > 0 ? Math.min(100, Math.round((totalActual / totalBudget) * 100)) : 0;

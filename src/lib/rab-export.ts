@@ -40,14 +40,16 @@ export function buildRabCsv(
     let catActual = 0;
 
     for (const item of catItems) {
-      catBudget += item.budgetAmount;
-      catActual += item.actualAmount;
+      const budget = Number(item.budgetAmount) || 0;
+      const actual = Number(item.actualAmount) || 0;
+      catBudget += budget;
+      catActual += actual;
       rows.push([
         cat.name,
         item.name,
-        item.budgetAmount,
-        item.actualAmount,
-        item.budgetAmount - item.actualAmount,
+        budget,
+        actual,
+        budget - actual,
         item.notes ?? "",
       ]);
     }

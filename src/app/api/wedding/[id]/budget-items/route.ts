@@ -24,7 +24,9 @@ export async function GET(
     const url = new URL(request.url);
     const categoryId = url.searchParams.get("categoryId");
 
-    const where = categoryId ? { categoryId } : {};
+    const where = categoryId
+      ? { categoryId, category: { weddingId: id } }
+      : { category: { weddingId: id } };
 
     const items = await prisma.budgetItem.findMany({
       where,
@@ -33,7 +35,13 @@ export async function GET(
       },
     });
 
-    return NextResponse.json(items);
+    return NextResponse.json(
+      items.map((item) => ({
+        ...item,
+        budgetAmount: Number(item.budgetAmount),
+        actualAmount: Number(item.actualAmount),
+      }))
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(
@@ -89,7 +97,14 @@ export async function POST(
       },
     });
 
-    return NextResponse.json(item, { status: 201 });
+    return NextResponse.json(
+      {
+        ...item,
+        budgetAmount: Number(item.budgetAmount),
+        actualAmount: Number(item.actualAmount),
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(

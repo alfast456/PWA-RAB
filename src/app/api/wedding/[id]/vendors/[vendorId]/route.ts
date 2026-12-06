@@ -60,7 +60,10 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json({
+      ...updated,
+      totalContract: updated.totalContract !== null ? Number(updated.totalContract) : null,
+    });
   } catch (error) {
     if (error instanceof Error && error.message === "FORBIDDEN") {
       return NextResponse.json(
