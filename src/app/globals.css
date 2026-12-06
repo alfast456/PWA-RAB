@@ -16,7 +16,7 @@
     --muted-foreground: 340 10% 42%;
     --accent: 38 52% 48%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 6 48% 50%;
+    --destructive: 6 52% 42%;
     --destructive-foreground: 0 0% 100%;
     --border: 342 22% 90%;
     --input: 342 22% 90%;
@@ -83,6 +83,26 @@
   body {
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 }
 

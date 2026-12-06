@@ -9,7 +9,7 @@ export function StickyActionBar({ children, className }: StickyActionBarProps) {
   return (
     <div
       className={cn(
-        "sticky bottom-0 left-0 right-0 bg-background pt-4 pb-6 px-1 border-t border-border/50 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] mt-6",
+        "sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl bg-card border border-border p-2.5 shadow-[0_6px_20px_rgba(42,39,41,0.08)] mt-4",
         className
       )}
     >

@@ -71,7 +71,7 @@ export function PwaStatus() {
         >
           <WifiOff className="w-3.5 h-3.5 text-[#F3D58D] shrink-0" />
           <span>
-            Mode Offline — menampilkan data tersimpan. Perubahan baru membutuhkan
+            Mode Offline: menampilkan data tersimpan. Perubahan baru membutuhkan
             koneksi internet.
           </span>
         </div>

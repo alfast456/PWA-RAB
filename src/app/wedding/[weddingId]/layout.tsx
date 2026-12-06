@@ -43,7 +43,7 @@ export default async function WeddingLayout({
     <div className="flex h-screen overflow-hidden">
       <WeddingSidebar weddingId={weddingId} weddingName={wedding.name} />
 
-      <main className="flex-1 overflow-y-auto pb-24 md:pb-8 relative">
+      <main className="flex-1 overflow-y-auto pb-28 md:pb-8 relative">
         <WeddingMobileHeader weddingId={weddingId} weddingName={wedding.name} />
         {children}
       </main>

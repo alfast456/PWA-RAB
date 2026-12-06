@@ -22,11 +22,22 @@ test.describe("Wedding RAB Planner — Public, Auth, PWA & Responsive Smoke", ()
     const loadedWidth = await diorama.evaluate((img: HTMLImageElement) => img.naturalWidth);
     expect(loadedWidth).toBeGreaterThan(0);
 
-    // Ensure zero horizontal overflow
-    const hasOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth
-    );
-    expect(hasOverflow).toBe(false);
+    // Ensure zero horizontal overflow at current viewport and ultra-narrow 320px / 768px tablet
+    for (const width of [null, 320, 768]) {
+      if (width) {
+        await page.setViewportSize({ width, height: 740 });
+      }
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      );
+      expect(hasOverflow).toBe(false);
+    }
+
+    // Keyboard navigation works across primary links
+    await page.keyboard.press("Tab");
+    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
+    expect(["A", "BUTTON"]).toContain(focusedTag);
+
     expect(consoleErrors).toEqual([]);
   });
 

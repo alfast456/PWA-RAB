@@ -196,7 +196,7 @@ export default async function Home() {
       </main>
 
       <footer className="relative z-10 border-t border-border/80 bg-card/50 py-5 px-4 md:px-8 text-center text-xs text-muted-foreground">
-        Wedding RAB Planner — Invitation Ledger untuk calon pengantin.
+        Wedding RAB Planner: Invitation Ledger untuk calon pengantin.
       </footer>
     </div>
   );

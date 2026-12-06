@@ -4,13 +4,13 @@ import { Badge } from "@/components/ui/badge";
 type StatusVariant = "aman" | "over" | "lunas" | "jatuh-tempo" | "overdue" | "belum" | "sedang";
 
 const variantStyles: Record<StatusVariant, string> = {
-  aman: "bg-secondary/15 text-secondary border-secondary/30",
-  over: "bg-destructive/15 text-destructive border-destructive/30",
-  lunas: "bg-secondary/15 text-secondary border-secondary/30",
-  "jatuh-tempo": "bg-accent/15 text-accent border-accent/30",
-  overdue: "bg-destructive/15 text-destructive border-destructive/30",
-  belum: "bg-muted text-muted-foreground border-border",
-  sedang: "bg-accent/15 text-accent border-accent/30",
+  aman: "bg-[#E9F0E6] text-[#455C3D] border-[#93A587]/50",
+  over: "bg-[#FCECE9] text-[#9F382E] border-[#C96B61]/45",
+  lunas: "bg-[#E9F0E6] text-[#455C3D] border-[#93A587]/50",
+  "jatuh-tempo": "bg-[#FAF0DF] text-[#855B17] border-[#C79A4B]/45",
+  overdue: "bg-[#FCECE9] text-[#9F382E] border-[#C96B61]/45",
+  belum: "bg-[#F7EFF1] text-[#66585C] border-border",
+  sedang: "bg-[#FAF0DF] text-[#855B17] border-[#C79A4B]/45",
 };
 
 const variantLabels: Record<StatusVariant, string> = {

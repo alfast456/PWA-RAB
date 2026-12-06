@@ -57,7 +57,7 @@ export function BudgetDonut({
   }, []);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+    <div className="flex flex-col min-[460px]:flex-row lg:flex-col xl:flex-row items-center justify-between gap-5">
       <div className="w-full sm:flex-1 space-y-2.5 min-w-0">
         {colored.length === 0 ? (
           <p className="text-sm text-muted-foreground">

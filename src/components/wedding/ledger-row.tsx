@@ -12,18 +12,24 @@ export function LedgerRow({ label, value, sublabel, className, children }: Ledge
   return (
     <div
       className={cn(
-        "flex items-baseline justify-between border-b border-border py-2 gap-4",
+        "flex flex-col sm:flex-row sm:items-center justify-between border-b border-border py-3 gap-2 sm:gap-4",
         className
       )}
     >
       <div className="flex-1 min-w-0">
-        <span className="text-sm truncate">{label}</span>
+        <span className="text-sm font-medium text-foreground break-words sm:truncate block">
+          {label}
+        </span>
         {sublabel && (
-          <span className="block text-xs text-muted-foreground">{sublabel}</span>
+          <span className="block text-xs text-muted-foreground mt-0.5 break-words">
+            {sublabel}
+          </span>
         )}
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <span className="text-sm tabular-nums">{value}</span>
+      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+        <span className="text-sm font-semibold tabular-nums text-foreground">
+          {value}
+        </span>
         {children}
       </div>
     </div>

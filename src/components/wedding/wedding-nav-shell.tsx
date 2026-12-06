@@ -111,19 +111,19 @@ export function WeddingMobileHeader({
     ) ?? items[0];
 
   return (
-    <header className="md:hidden sticky top-0 z-20 bg-card/95 backdrop-blur-sm border-b border-border px-4 py-3 flex items-center justify-between gap-3 print:hidden">
-      <div className="flex items-center gap-3 min-w-0">
+    <header className="md:hidden sticky top-0 z-20 bg-card border-b border-border px-4 py-2.5 flex items-center justify-between gap-3 print:hidden">
+      <div className="flex items-center gap-2.5 min-w-0">
         <Link
           href="/wedding"
           aria-label="Kembali ke daftar wedding"
-          className="w-9 h-9 rounded-xl bg-muted/70 flex items-center justify-center text-foreground hover:text-primary shrink-0"
+          className="min-w-11 min-h-11 rounded-xl bg-muted/70 flex items-center justify-center text-foreground hover:text-primary shrink-0"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Link>
         <div className="min-w-0">
-          <h2 className="font-display font-bold text-base leading-tight truncate text-foreground">
+          <p className="font-display font-bold text-base leading-tight truncate text-foreground">
             {current.label}
-          </h2>
+          </p>
           <p className="text-[11px] text-muted-foreground truncate" title={weddingName}>
             {weddingName}
           </p>
@@ -133,7 +133,7 @@ export function WeddingMobileHeader({
       <Link
         href={`/wedding/${weddingId}/events`}
         className={cn(
-          "px-3 py-1.5 rounded-full text-xs font-medium border shrink-0 transition-colors",
+          "min-h-11 px-3.5 rounded-full text-xs font-medium border shrink-0 inline-flex items-center transition-colors",
           pathname.startsWith(`/wedding/${weddingId}/events`)
             ? "bg-primary text-primary-foreground border-primary"
             : "bg-muted/60 text-foreground border-border"
