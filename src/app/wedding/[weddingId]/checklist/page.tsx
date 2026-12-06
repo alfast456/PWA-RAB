@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -58,11 +59,17 @@ export default function ChecklistPage() {
   const params = useParams();
   const weddingId = params.weddingId as string;
 
-  const { data: tData, isLoading: loadingT, mutate: mutateTasks } = useSWR(`/api/wedding/${weddingId}/tasks`, fetcher);
-  const { data: mData, isLoading: loadingM } = useSWR(`/api/wedding/${weddingId}/members`, fetcher);
-  
-  const tasks = Array.isArray(tData) ? tData : [];
-  const members = Array.isArray(mData) ? mData : [];
+  const { data: tData, isLoading: loadingT, mutate: mutateTasks } = useSWR(
+    `/api/wedding/${weddingId}/tasks`,
+    fetcher
+  );
+  const { data: mData, isLoading: loadingM } = useSWR(
+    `/api/wedding/${weddingId}/members`,
+    fetcher
+  );
+
+  const tasks: Task[] = Array.isArray(tData) ? tData : [];
+  const members: Member[] = Array.isArray(mData) ? mData : [];
   const loading = loadingT || loadingM;
 
   const [filter, setFilter] = useState("SEMUA");
@@ -82,14 +89,20 @@ export default function ChecklistPage() {
     };
 
     if (editingTask) {
-      const res = await fetch(`/api/wedding/${weddingId}/tasks/${editingTask.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(
+        `/api/wedding/${weddingId}/tasks/${editingTask.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
       if (res.ok) {
         const updated = await res.json();
-        mutateTasks(tasks.map((t) => (t.id === updated.id ? updated : t)), false);
+        mutateTasks(
+          tasks.map((t) => (t.id === updated.id ? updated : t)),
+          false
+        );
       }
     } else {
       const res = await fetch(`/api/wedding/${weddingId}/tasks`, {
@@ -114,7 +127,10 @@ export default function ChecklistPage() {
     });
     if (res.ok) {
       const updated = await res.json();
-      mutateTasks(tasks.map((t) => (t.id === taskId ? updated : t)), false);
+      mutateTasks(
+        tasks.map((t) => (t.id === taskId ? updated : t)),
+        false
+      );
     }
   };
 
@@ -123,12 +139,16 @@ export default function ChecklistPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutateTasks(tasks.filter((t) => t.id !== taskId), false);
+      mutateTasks(
+        tasks.filter((t) => t.id !== taskId),
+        false
+      );
     }
   };
 
   const completedCount = tasks.filter((t) => t.status === "SELESAI").length;
-  const progressVal = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
+  const progressVal =
+    tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
 
   const filteredTasks = tasks
     .filter((t) => {
@@ -156,8 +176,15 @@ export default function ChecklistPage() {
   const openEditTask = (task: Task) => {
     setEditingTask(task);
     setTaskTitle(task.title);
-    setTaskDueDate(task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : "");
-    setTaskAssigned(task.assignedTo?.name ? (members.find(m => m.user.name === task.assignedTo!.name)?.user.id || "none") : "none");
+    setTaskDueDate(
+      task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : ""
+    );
+    setTaskAssigned(
+      task.assignedTo?.name
+        ? members.find((m) => m.user.name === task.assignedTo!.name)?.user.id ||
+            "none"
+        : "none"
+    );
     setTaskStatus(task.status);
     setDialogOpen(true);
   };
@@ -170,130 +197,116 @@ export default function ChecklistPage() {
     );
   }
 
-return (
-    <div className="w-full max-w-5xl mx-auto px-4 xs:px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-4">
-<div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl sm:text-xl">Checklist Persiapan</h2>
-          <Button
-            className="hidden md:flex sm:ml-4"
-            onClick={openAddTask}
-          >
-            <Plus className="w-4 h-4 mr-2" /> Tambah Task
-          </Button>
-        </div>
+  return (
+    <div className="w-full max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-5">
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-2xl">Checklist Persiapan</h2>
+        <Button className="hidden md:flex h-11 rounded-xl" onClick={openAddTask}>
+          <Plus className="w-4 h-4 mr-2" /> Tambah Task
+        </Button>
+      </div>
 
-      <div className="space-y-2 sm:space-y-4">
-          <div className="flex items-center justify-between text-sm font-medium sm:flex">
-            <span>Progress</span>
-            <span className="flex items-center">
-              <span>{completedCount}</span>
-              <span className="mx-1"> / </span>
-              <span>{tasks.length}</span>
-              <span className="ml-1 text-sm text-muted-foreground"> selesai</span>
+      <Card className="rounded-2xl tactile-card">
+        <CardContent className="p-4 sm:p-5 space-y-2.5">
+          <div className="flex items-center justify-between text-sm font-medium">
+            <span>Progress Persiapan</span>
+            <span className="tabular-nums text-muted-foreground">
+              <strong className="text-foreground">{completedCount}</strong> /{" "}
+              {tasks.length} selesai
             </span>
           </div>
-          <div className="flex items-center justify-center sm:justify-start">
-            <Progress value={progressVal} className="w-full sm:w-64" />
-          </div>
-        </div>
+          <Progress value={progressVal} className="h-2.5 bg-muted" />
+        </CardContent>
+      </Card>
 
       <Tabs value={filter} onValueChange={setFilter}>
-          <TabsList className="flex w-full bg-transparent p-0 gap-1 sm:gap-2 overflow-x-auto no-scrollbar justify-start border-b border-border pb-px rounded-none">
-            <TabsTrigger 
-              value="SEMUA" 
-              className="px-4 py-2 bg-transparent text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none"
+        <TabsList className="flex w-full bg-transparent p-0 gap-2 overflow-x-auto justify-start rounded-none h-auto">
+          {[
+            { value: "SEMUA", label: "Semua" },
+            { value: "BELUM", label: "Belum" },
+            { value: "SEDANG", label: "Proses" },
+            { value: "SELESAI", label: "Selesai" },
+          ].map((tab) => (
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="rounded-xl px-4 py-2 text-xs font-medium bg-card border border-border text-muted-foreground data-[state=active]:bg-[#2A2729] data-[state=active]:text-white data-[state=active]:border-[#2A2729] shadow-none shrink-0"
             >
-              Semua
+              {tab.label}
             </TabsTrigger>
-            <TabsTrigger 
-              value="BELUM" 
-              className="px-4 py-2 bg-transparent text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none"
-            >
-              Belum
-            </TabsTrigger>
-            <TabsTrigger 
-              value="SEDANG" 
-              className="px-4 py-2 bg-transparent text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none"
-            >
-              Sedang
-            </TabsTrigger>
-            <TabsTrigger 
-              value="SELESAI" 
-              className="px-4 py-2 bg-transparent text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none shadow-none"
-            >
-              Selesai
-            </TabsTrigger>
-          </TabsList>
+          ))}
+        </TabsList>
       </Tabs>
 
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
+      <div className="space-y-3">
         {filteredTasks.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-8">
-            Tidak ada tugas di kategori ini.
-          </p>
+          <Card className="rounded-2xl tactile-card">
+            <CardContent className="p-8 text-center text-sm text-muted-foreground">
+              Tidak ada tugas di kategori ini.
+            </CardContent>
+          </Card>
         ) : (
-          <div className="divide-y divide-border">
-            {filteredTasks.map((t) => (
-              <div
-                key={t.id}
-                className="flex flex-col sm:flex-row items-start sm:items-center gap-3 py-4 sm:py-3 px-4 hover:bg-muted/50 transition-colors"
-              >
-                <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <Checkbox
-                    checked={t.status === "SELESAI"}
-                    onCheckedChange={(c) => toggleTask(t.id, !!c)}
-                    className="mt-0.5 sm:mt-0"
-                  />
-                  <div className="flex-1 min-w-0 sm:hidden">
-                    <span
-                      className={`block text-sm font-medium ${
-                        t.status === "SELESAI"
-                          ? "line-through text-muted-foreground"
-                          : ""
-                      }`}
-                    >
-                      {t.title}
-                    </span>
-                  </div>
-                </div>
-                
-                <div className="flex-1 min-w-0 hidden sm:block">
+          filteredTasks.map((t) => (
+            <div
+              key={t.id}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card border border-border p-4 tactile-card transition-shadow hover:shadow-md"
+            >
+              <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                <Checkbox
+                  checked={t.status === "SELESAI"}
+                  onCheckedChange={(c) => toggleTask(t.id, !!c)}
+                  className="mt-0.5 sm:mt-0 w-5 h-5 rounded-md data-[state=checked]:bg-[#2A2729] data-[state=checked]:border-[#2A2729]"
+                />
+                <div className="min-w-0 flex-1">
                   <span
-                    className={`block text-sm font-medium ${
+                    className={`block text-sm font-semibold ${
                       t.status === "SELESAI"
-                        ? "line-through text-muted-foreground truncate"
-                        : "truncate"
+                        ? "line-through text-muted-foreground"
+                        : "text-foreground"
                     }`}
                   >
                     {t.title}
                   </span>
                   <span className="text-xs text-muted-foreground block truncate mt-0.5">
-                    {t.dueDate ? new Date(t.dueDate).toLocaleDateString("id-ID") : "Tanpa tenggat waktu"}
+                    {t.dueDate
+                      ? new Date(t.dueDate).toLocaleDateString("id-ID")
+                      : "Tanpa tenggat waktu"}
                     {t.assignedTo && ` • ${t.assignedTo.name}`}
                   </span>
                 </div>
-                
-                {/* Mobile view metadata */}
-                <div className="pl-7 sm:hidden w-full space-y-2">
-                  <span className="text-xs text-muted-foreground block truncate">
-                    {t.dueDate ? new Date(t.dueDate).toLocaleDateString("id-ID") : "Tanpa tenggat waktu"}
-                    {t.assignedTo && ` • ${t.assignedTo.name}`}
-                  </span>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2 pl-8 sm:pl-0 shrink-0">
+                <div>
+                  {t.status === "SELESAI" && (
+                    <StatusBadge variant="lunas" label="Selesai" />
+                  )}
+                  {t.status === "SEDANG_BERJALAN" && (
+                    <StatusBadge variant="sedang" label="Proses" />
+                  )}
+                  {t.status === "BELUM" && (
+                    <StatusBadge variant="belum" label="Belum" />
+                  )}
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-2 pl-7 sm:pl-0 w-full sm:w-auto shrink-0 mt-1 sm:mt-0">
-                  <div className="flex gap-2">
-                    {t.status === "SELESAI" && <StatusBadge variant="lunas" label="Selesai" />}
-                    {t.status === "SEDANG_BERJALAN" && <StatusBadge variant="sedang" label="Sedang" />}
-                    {t.status === "BELUM" && <StatusBadge variant="belum" label="Belum" />}
-                  </div>
-                  
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-primary"
+                    onClick={() => openEditTask(t)}
+                    aria-label={`Edit ${t.title}`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
                   <AlertDialog>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0" onClick={() => openEditTask(t)}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
                     <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        aria-label={`Hapus ${t.title}`}
+                      >
                         <Trash className="w-4 h-4" />
                       </Button>
                     </AlertDialogTrigger>
@@ -314,24 +327,21 @@ return (
                   </AlertDialog>
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))
         )}
       </div>
 
       <div className="md:hidden">
         <StickyActionBar>
-          <Button
-            className="w-full"
-            onClick={openAddTask}
-          >
+          <Button size="lg" className="w-full h-11 rounded-xl" onClick={openAddTask}>
             <Plus className="w-4 h-4 mr-2" /> Tambah Task
           </Button>
         </StickyActionBar>
       </div>
 
       <Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-lg flex flex-col p-0 w-full">
+        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0 w-full">
           <SheetHeader className="p-6 pb-0">
             <SheetTitle>{editingTask ? "Edit Task" : "Tambah Task"}</SheetTitle>
             <SheetDescription>
@@ -341,25 +351,23 @@ return (
           <div className="overflow-y-auto flex-1 p-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                    <Label htmlFor="tTitle">Judul Task</Label>
-                    <Input
-                      id="tTitle"
-                      value={taskTitle}
-                      onChange={(e) => setTaskTitle(e.target.value)}
-                      className="w-full sm:w-3/4"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="tDue">Tenggat Waktu</Label>
-                    <Input
-                      id="tDue"
-                      type="date"
-                      value={taskDueDate}
-                      onChange={(e) => setTaskDueDate(e.target.value)}
-                      className="w-full sm:w-2/3"
-                    />
-                  </div>
+                <Label htmlFor="tTitle">Judul Task</Label>
+                <Input
+                  id="tTitle"
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="tDue">Tenggat Waktu</Label>
+                <Input
+                  id="tDue"
+                  type="date"
+                  value={taskDueDate}
+                  onChange={(e) => setTaskDueDate(e.target.value)}
+                />
+              </div>
               <div className="space-y-2">
                 <Label>Ditugaskan Kepada</Label>
                 <Select value={taskAssigned} onValueChange={setTaskAssigned}>
@@ -392,8 +400,8 @@ return (
             </div>
           </div>
           <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11" onClick={saveTask} disabled={!taskTitle.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan
+            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveTask} disabled={!taskTitle.trim()}>
+              <Save className="mr-2 h-4 w-4" /> Simpan Task
             </Button>
           </div>
         </SheetContent>

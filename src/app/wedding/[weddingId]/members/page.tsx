@@ -21,8 +21,11 @@ interface Member {
 
 export default function MembersPage({ params }: { params: Promise<{ weddingId: string }> }) {
   const { weddingId } = use(params);
-  const { data: membersData, isLoading: loading, mutate } = useSWR(`/api/wedding/${weddingId}/members`, fetcher);
-  const members = Array.isArray(membersData) ? membersData : [];
+  const { data: membersData, isLoading: loading, mutate } = useSWR(
+    `/api/wedding/${weddingId}/members`,
+    fetcher
+  );
+  const members: Member[] = Array.isArray(membersData) ? membersData : [];
 
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,49 +55,70 @@ export default function MembersPage({ params }: { params: Promise<{ weddingId: s
 
   return (
     <div className="max-w-lg mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-6">
-      <h2 className="text-xl font-display">Members</h2>
+      <h2 className="text-2xl font-display">Kolaborasi Partner</h2>
 
-      <Card>
+      <Card className="rounded-2xl tactile-card">
         <CardHeader>
-          <CardTitle className="text-base">Undang Partner</CardTitle>
+          <CardTitle className="text-lg font-display">Undang Partner</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Ajak pasangan agar bisa mencatat &amp; memantau RAB bersama.
+          </p>
         </CardHeader>
         <CardContent className="space-y-4">
-          <form onSubmit={handleInvite} className="flex gap-2">
+          <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-2.5">
             <Input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email partner"
-              className="flex-1"
+              className="flex-1 h-11 rounded-xl"
               required
             />
-            <Button type="submit">Undang</Button>
+            <Button type="submit" className="h-11 rounded-xl px-6">
+              Undang
+            </Button>
           </form>
           {error && <div className="text-destructive text-sm">{error}</div>}
-          {success && <div className="text-sm text-green-600">{success}</div>}
+          {success && <div className="text-sm text-secondary font-medium">{success}</div>}
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-2xl tactile-card">
         <CardHeader>
-          <CardTitle className="text-base">Daftar Anggota</CardTitle>
+          <CardTitle className="text-lg font-display">Daftar Anggota</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className="text-muted-foreground">Memuat...</p>
+            <p className="text-muted-foreground text-sm">Memuat...</p>
           ) : members.length === 0 ? (
-            <p className="text-muted-foreground">Belum ada anggota.</p>
+            <p className="text-muted-foreground text-sm">Belum ada anggota.</p>
           ) : (
             <div className="space-y-0">
               {members.map((m, i) => (
                 <div key={m.id}>
                   {i > 0 && <Separator />}
-                  <div className="flex items-center justify-between py-3">
-                    <div>
-                      <div className="font-medium">{m.user.name}</div>
-                      <div className="text-sm text-muted-foreground">{m.user.email}</div>
+                  <div className="flex items-center justify-between py-3 gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 ${
+                          m.role === "OWNER" ? "bg-primary" : "bg-[#C98A9A]"
+                        }`}
+                      >
+                        {m.user.name.slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-medium text-sm truncate">{m.user.name}</div>
+                        <div className="text-xs text-muted-foreground truncate">{m.user.email}</div>
+                      </div>
                     </div>
-                    <Badge variant={m.role === "OWNER" ? "default" : "secondary"}>
+                    <Badge
+                      variant={m.role === "OWNER" ? "default" : "secondary"}
+                      className={
+                        m.role === "OWNER"
+                          ? "bg-[#2A2729] text-white rounded-lg"
+                          : "bg-secondary/15 text-secondary border border-secondary/30 rounded-lg"
+                      }
+                    >
                       {m.role}
                     </Badge>
                   </div>

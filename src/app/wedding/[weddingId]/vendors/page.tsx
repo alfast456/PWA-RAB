@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
@@ -37,6 +38,7 @@ import { LedgerRow } from "@/components/wedding/ledger-row";
 import { StatusBadge } from "@/components/wedding/status-badge";
 import { SectionHeading } from "@/components/wedding/section-heading";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
+import { VendorCard } from "@/components/wedding/vendor-card";
 import { Plus, Pencil, Trash, CheckCircle, Save } from "lucide-react";
 
 interface Vendor {
@@ -44,6 +46,7 @@ interface Vendor {
   name: string;
   contact?: string | null;
   totalContract?: number | null;
+  category?: { name: string } | null;
 }
 
 interface Payment {
@@ -69,12 +72,20 @@ export default function VendorsPage() {
   const params = useParams();
   const weddingId = params.weddingId as string;
 
-  const { data: vData, isLoading: loadingV, mutate: mutateVendors } = useSWR(`/api/wedding/${weddingId}/vendors`, fetcher);
-  const { data: pData, isLoading: loadingP, mutate: mutatePayments } = useSWR(`/api/wedding/${weddingId}/payments`, fetcher);
-  
-  const vendors = Array.isArray(vData) ? vData : [];
-  const payments = Array.isArray(pData) ? pData : [];
+  const { data: vData, isLoading: loadingV, mutate: mutateVendors } = useSWR(
+    `/api/wedding/${weddingId}/vendors`,
+    fetcher
+  );
+  const { data: pData, isLoading: loadingP, mutate: mutatePayments } = useSWR(
+    `/api/wedding/${weddingId}/payments`,
+    fetcher
+  );
+
+  const vendors: Vendor[] = Array.isArray(vData) ? vData : [];
+  const payments: Payment[] = Array.isArray(pData) ? pData : [];
   const loading = loadingV || loadingP;
+
+  const [tab, setTab] = useState<"SEMUA" | "AKTIF" | "LUNAS">("SEMUA");
 
   const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
@@ -111,14 +122,20 @@ export default function VendorsPage() {
       totalContract: parseFloat(vendorContract) || undefined,
     };
     if (editingVendor) {
-      const res = await fetch(`/api/wedding/${weddingId}/vendors/${editingVendor.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(
+        `/api/wedding/${weddingId}/vendors/${editingVendor.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
       if (res.ok) {
         const updated = await res.json();
-        mutateVendors(vendors.map((v) => (v.id === updated.id ? updated : v)), false);
+        mutateVendors(
+          vendors.map((v) => (v.id === updated.id ? updated : v)),
+          false
+        );
       }
     } else {
       const res = await fetch(`/api/wedding/${weddingId}/vendors`, {
@@ -139,8 +156,14 @@ export default function VendorsPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutateVendors(vendors.filter((v) => v.id !== id), false);
-      mutatePayments(payments.filter((p) => p.vendorId !== id), false);
+      mutateVendors(
+        vendors.filter((v) => v.id !== id),
+        false
+      );
+      mutatePayments(
+        payments.filter((p) => p.vendorId !== id),
+        false
+      );
     }
   };
 
@@ -174,11 +197,17 @@ export default function VendorsPage() {
     const res = await fetch(`/api/wedding/${weddingId}/payments/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "SUDAH_BAYAR", paidAt: new Date().toISOString() }),
+      body: JSON.stringify({
+        status: "SUDAH_BAYAR",
+        paidAt: new Date().toISOString(),
+      }),
     });
     if (res.ok) {
       const updated = await res.json();
-      mutatePayments(payments.map((p) => (p.id === id ? updated : p)), false);
+      mutatePayments(
+        payments.map((p) => (p.id === id ? updated : p)),
+        false
+      );
     }
   };
 
@@ -187,7 +216,10 @@ export default function VendorsPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutatePayments(payments.filter((p) => p.id !== id), false);
+      mutatePayments(
+        payments.filter((p) => p.id !== id),
+        false
+      );
     }
   };
 
@@ -200,6 +232,15 @@ export default function VendorsPage() {
     return <StatusBadge variant="jatuh-tempo" />;
   };
 
+  const filteredVendors = vendors.filter((v) => {
+    const vPayments = payments.filter((p) => p.vendorId === v.id);
+    const allPaid =
+      vPayments.length > 0 && vPayments.every((p) => p.status === "SUDAH_BAYAR");
+    if (tab === "LUNAS") return allPaid;
+    if (tab === "AKTIF") return !allPaid;
+    return true;
+  });
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-6 text-muted-foreground">
@@ -211,148 +252,180 @@ export default function VendorsPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-2xl">Vendor & Pembayaran</h2>
-        <Button onClick={openAddVendor} className="hidden md:flex">
+        <h2 className="font-display text-2xl">Daftar Vendor</h2>
+        <Button onClick={openAddVendor} className="hidden md:flex h-11 rounded-xl">
           <Plus className="w-4 h-4 mr-2" /> Tambah Vendor
         </Button>
       </div>
 
+      <Tabs
+        value={tab}
+        onValueChange={(val) => setTab(val as "SEMUA" | "AKTIF" | "LUNAS")}
+      >
+        <TabsList className="bg-transparent p-0 gap-2 border-b border-border w-full justify-start rounded-none h-auto pb-2">
+          <TabsTrigger
+            value="SEMUA"
+            className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
+          >
+            Semua ({vendors.length})
+          </TabsTrigger>
+          <TabsTrigger
+            value="AKTIF"
+            className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
+          >
+            Shortlists
+          </TabsTrigger>
+          <TabsTrigger
+            value="LUNAS"
+            className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
+          >
+            Finalized / Lunas
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {vendors.length === 0 && (
-          <p className="text-sm text-muted-foreground col-span-full text-center py-8">
-            Belum ada vendor. Tambahkan vendor untuk memulai.
-          </p>
+        {filteredVendors.length === 0 && (
+          <Card className="col-span-full rounded-2xl tactile-card">
+            <CardContent className="p-8 text-center text-sm text-muted-foreground">
+              {vendors.length === 0
+                ? "Belum ada vendor. Tambahkan vendor untuk memulai."
+                : "Tidak ada vendor pada filter ini."}
+            </CardContent>
+          </Card>
         )}
-        {vendors.map((v) => {
+        {filteredVendors.map((v) => {
           const vPayments = payments.filter((p) => p.vendorId === v.id);
           return (
-            <Card key={v.id} className="flex flex-col h-full">
-              <CardContent className="p-6 flex flex-col flex-1">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex-1 pr-4 overflow-hidden">
-                    <h3 className="font-display text-xl truncate" title={v.name}>{v.name}</h3>
-                    {v.contact && (
-                      <p className="text-sm text-muted-foreground truncate" title={v.contact}>
-                        {v.contact}
-                      </p>
-                    )}
-                    {v.totalContract && (
-                      <p className="text-sm font-medium mt-1 tabular-nums">
-                        Kontrak: {fmt(v.totalContract)}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEditVendor(v)}
-                    >
-                      <Pencil className="w-4 h-4 sm:mr-2" />
-                      <span className="hidden sm:inline">Edit</span>
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          <Trash className="w-4 h-4 sm:mr-2" />
-                          <span className="hidden sm:inline">Hapus</span>
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Hapus Vendor</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Vendor &quot;{v.name}&quot; dan semua pembayarannya akan dihapus.
-                            Lanjutkan?
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Batal</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => deleteVendor(v.id)}>
-                            Hapus
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </div>
-
-                <SectionHeading title="Pembayaran" className="text-base" />
-
-                <div className="space-y-2 mb-4 flex-1">
-                  {vPayments.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Belum ada jadwal pembayaran.
-                    </p>
-                  ) : (
-                    vPayments.map((p) => (
-                      <LedgerRow
-                        key={p.id}
-                        label={p.type}
-                        sublabel={
-                          p.dueDate
-                            ? new Date(p.dueDate).toLocaleDateString("id-ID")
-                            : undefined
-                        }
-                        value={fmt(p.amount)}
+            <VendorCard
+              key={v.id}
+              category={v.category?.name || "Vendor"}
+              name={v.name}
+              location={v.contact}
+              contractLabel={
+                v.totalContract ? `Kontrak: ${fmt(v.totalContract)}` : undefined
+              }
+              headerActions={
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => openEditVendor(v)}
+                    aria-label={`Edit ${v.name}`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        aria-label={`Hapus ${v.name}`}
                       >
-                        <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-wrap justify-end w-full sm:w-auto">
-                          {getStatusBadge(p)}
-                          {p.status !== "SUDAH_BAYAR" && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-8"
-                              onClick={() => markPaid(p.id)}
-                            >
-                              <CheckCircle className="w-4 h-4 mr-1" /> <span className="hidden sm:inline">Lunas</span>
-                            </Button>
-                          )}
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-8 px-2">
-                                <Trash className="w-4 h-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Hapus Pembayaran</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Pembayaran ini akan dihapus. Lanjutkan?
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Batal</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => deletePayment(p.id)}
-                                >
-                                  Hapus
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </LedgerRow>
-                    ))
-                  )}
+                        <Trash className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Hapus Vendor</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Vendor &quot;{v.name}&quot; dan semua pembayarannya akan
+                          dihapus. Lanjutkan?
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => deleteVendor(v.id)}>
+                          Hapus
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
+              }
+              footer={
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full sm:w-auto mt-auto"
+                  className="w-full sm:w-auto rounded-xl h-10"
                   onClick={() => openAddPayment(v.id)}
                 >
-                  <Plus className="w-4 h-4 mr-2" /> Pembayaran
+                  <Plus className="w-4 h-4 mr-2" /> Tambah Pembayaran
                 </Button>
-              </CardContent>
-            </Card>
+              }
+            >
+              <SectionHeading title="Pembayaran" className="text-base" />
+              <div className="space-y-1 flex-1">
+                {vPayments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Belum ada jadwal pembayaran.
+                  </p>
+                ) : (
+                  vPayments.map((p) => (
+                    <LedgerRow
+                      key={p.id}
+                      label={p.type}
+                      sublabel={
+                        p.dueDate
+                          ? new Date(p.dueDate).toLocaleDateString("id-ID")
+                          : undefined
+                      }
+                      value={fmt(p.amount)}
+                    >
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        {getStatusBadge(p)}
+                        {p.status !== "SUDAH_BAYAR" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 rounded-lg"
+                            onClick={() => markPaid(p.id)}
+                          >
+                            <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                            <span>Lunas</span>
+                          </Button>
+                        )}
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              aria-label="Hapus pembayaran"
+                            >
+                              <Trash className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Hapus Pembayaran</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Pembayaran ini akan dihapus. Lanjutkan?
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deletePayment(p.id)}>
+                                Hapus
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </LedgerRow>
+                  ))
+                )}
+              </div>
+            </VendorCard>
           );
         })}
       </div>
 
       <div className="md:hidden">
         <StickyActionBar>
-          <Button onClick={openAddVendor} className="w-full">
+          <Button onClick={openAddVendor} size="lg" className="w-full h-11 rounded-xl">
             <Plus className="w-4 h-4 mr-2" /> Tambah Vendor
           </Button>
         </StickyActionBar>
@@ -380,7 +453,7 @@ export default function VendorsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="vContact">Kontak</Label>
+                <Label htmlFor="vContact">Kontak / Lokasi</Label>
                 <Input
                   id="vContact"
                   value={vendorContact}
@@ -388,7 +461,7 @@ export default function VendorsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="vContract">Total Kontrak</Label>
+                <Label htmlFor="vContract">Total Kontrak (Rp)</Label>
                 <Input
                   id="vContract"
                   type="number"
@@ -399,8 +472,8 @@ export default function VendorsPage() {
             </div>
           </div>
           <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11" onClick={saveVendor} disabled={!vendorName.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan
+            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveVendor} disabled={!vendorName.trim()}>
+              <Save className="mr-2 h-4 w-4" /> Simpan Vendor
             </Button>
           </div>
         </SheetContent>
@@ -428,7 +501,7 @@ export default function VendorsPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pAmount">Jumlah</Label>
+                <Label htmlFor="pAmount">Jumlah (Rp)</Label>
                 <Input
                   id="pAmount"
                   type="number"
@@ -449,8 +522,8 @@ export default function VendorsPage() {
             </div>
           </div>
           <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11" onClick={savePayment} disabled={!paymentAmount.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan
+            <Button size="lg" className="w-full h-11 rounded-xl" onClick={savePayment} disabled={!paymentAmount.trim()}>
+              <Save className="mr-2 h-4 w-4" /> Simpan Pembayaran
             </Button>
           </div>
         </SheetContent>

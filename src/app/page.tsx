@@ -13,19 +13,30 @@ export default async function Home() {
   }
 
   return (
-    <main className="flex-1 flex items-center justify-center p-6">
-      <Card className="max-w-md w-full text-center">
-        <CardHeader>
+    <main className="relative flex-1 flex items-center justify-center p-6 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 -left-24 w-80 h-80 rounded-full bg-[#F1D2D4]/70 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -right-24 w-80 h-80 rounded-full bg-[#C98A9A]/25 blur-2xl"
+      />
+      <Card className="relative max-w-md w-full text-center rounded-3xl tactile-card p-2">
+        <CardHeader className="space-y-2">
+          <span className="text-[11px] font-semibold tracking-widest uppercase text-primary">
+            Invitation Ledger
+          </span>
           <CardTitle className="font-display text-3xl">Wedding RAB Planner</CardTitle>
           <CardDescription>
             Rencana Anggaran Biaya Pernikahan untuk wedding planner kalian bersama.
           </CardDescription>
         </CardHeader>
-        <CardFooter className="flex gap-4 justify-center">
-          <Button asChild>
-            <Link href="/login">Login</Link>
+        <CardFooter className="flex gap-3 justify-center">
+          <Button asChild className="h-11 rounded-xl px-6">
+            <Link href="/login">Masuk</Link>
           </Button>
-          <Button variant="outline" asChild>
+          <Button variant="outline" asChild className="h-11 rounded-xl px-6">
             <Link href="/register">Daftar</Link>
           </Button>
         </CardFooter>

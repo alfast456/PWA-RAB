@@ -1,0 +1,50 @@
+{
+  "links": [
+    {
+      "component": "BottomNav",
+      "importPath": "@/components/wedding/bottom-nav",
+      "language": "react",
+      "name": "BottomNav",
+      "notes": "Fixed mobile bottom navigation bar for wedding workspace routes",
+      "source": "src/components/wedding/bottom-nav.tsx",
+      "template": "<BottomNav weddingId={weddingId} />"
+    },
+    {
+      "component": "LedgerRow",
+      "importPath": "@/components/wedding/ledger-row",
+      "language": "react",
+      "name": "LedgerRow",
+      "notes": "Tabular ledger row for budget items and vendor payment schedules",
+      "source": "src/components/wedding/ledger-row.tsx",
+      "template": "<LedgerRow label=\"{Label}\" sublabel=\"{Sublabel}\" value=\"{Value}\" />"
+    },
+    {
+      "component": "SectionHeading",
+      "importPath": "@/components/wedding/section-heading",
+      "language": "react",
+      "name": "SectionHeading",
+      "notes": "Invitation Ledger section heading with gold hairline underline",
+      "source": "src/components/wedding/section-heading.tsx",
+      "template": "<SectionHeading title=\"{Title}\" value=\"{Value}\" />"
+    },
+    {
+      "component": "StatusBadge",
+      "importPath": "@/components/wedding/status-badge",
+      "language": "react",
+      "name": "StatusBadge",
+      "notes": "Semantic status pill for budget, payment, and task states",
+      "source": "src/components/wedding/status-badge.tsx",
+      "template": "<StatusBadge variant=\"aman\" label=\"{Label}\" />"
+    },
+    {
+      "component": "VendorCard",
+      "importPath": "@/components/wedding/vendor-card",
+      "language": "react",
+      "name": "VendorCard",
+      "notes": "Tactile vendor shortlist and payment summary card",
+      "source": "src/components/wedding/vendor-card.tsx",
+      "template": "<VendorCard category=\"{Category}\" name=\"{Name}\" location=\"{Location}\" />"
+    }
+  ],
+  "version": 1
+}

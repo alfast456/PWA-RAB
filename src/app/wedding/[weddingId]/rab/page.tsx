@@ -5,9 +5,10 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Sheet,
   SheetContent,
@@ -30,6 +31,7 @@ import { SectionHeading } from "@/components/wedding/section-heading";
 import { LedgerRow } from "@/components/wedding/ledger-row";
 import { StatusBadge } from "@/components/wedding/status-badge";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
+import { BudgetDonut } from "@/components/wedding/budget-donut";
 import { Plus, Pencil, Trash, Save } from "lucide-react";
 
 interface Category {
@@ -48,15 +50,6 @@ interface BudgetItem {
   notes?: string | null;
 }
 
-interface Summary {
-  totalBudget: number;
-  totalActual: number;
-  remaining: number;
-  categoriesOverBudget: string[];
-  upcomingPayments: { vendorName: string; amount: number; dueDate: string }[];
-  taskProgress: { total: number; selesai: number };
-}
-
 const fmt = (amount: number) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -64,16 +57,35 @@ const fmt = (amount: number) =>
     minimumFractionDigits: 0,
   }).format(amount);
 
+const fmtCompact = (amount: number) => {
+  if (Math.abs(amount) >= 1_000_000_000) {
+    return `Rp ${(amount / 1_000_000_000).toFixed(1).replace(".0", "")}M`;
+  }
+  if (Math.abs(amount) >= 1_000_000) {
+    return `Rp ${(amount / 1_000_000).toFixed(1).replace(".0", "")}jt`;
+  }
+  return fmt(amount);
+};
+
 export default function RabPage() {
   const params = useParams();
   const weddingId = params.weddingId as string;
 
-  const { data: cData, isLoading: loadingC, mutate: mutateCat } = useSWR(`/api/wedding/${weddingId}/categories`, fetcher);
-  const { data: iData, isLoading: loadingI, mutate: mutateItem } = useSWR(`/api/wedding/${weddingId}/budget-items`, fetcher);
-  const { data: sData, isLoading: loadingS } = useSWR(`/api/wedding/${weddingId}/summary`, fetcher);
-  
-  const categories = Array.isArray(cData) ? cData : [];
-  const items = Array.isArray(iData) ? iData : [];
+  const { data: cData, isLoading: loadingC, mutate: mutateCat } = useSWR(
+    `/api/wedding/${weddingId}/categories`,
+    fetcher
+  );
+  const { data: iData, isLoading: loadingI, mutate: mutateItem } = useSWR(
+    `/api/wedding/${weddingId}/budget-items`,
+    fetcher
+  );
+  const { data: sData, isLoading: loadingS } = useSWR(
+    `/api/wedding/${weddingId}/summary`,
+    fetcher
+  );
+
+  const categories: Category[] = Array.isArray(cData) ? cData : [];
+  const items: BudgetItem[] = Array.isArray(iData) ? iData : [];
   const summary = sData || null;
   const loading = loadingC || loadingI || loadingS;
 
@@ -100,10 +112,22 @@ export default function RabPage() {
     };
   };
 
-  const totalBudget = summary?.totalBudget ?? items.reduce((s, i) => s + i.budgetAmount, 0);
-  const totalActual = summary?.totalActual ?? items.reduce((s, i) => s + i.actualAmount, 0);
+  const totalBudget =
+    summary?.totalBudget ?? items.reduce((s, i) => s + i.budgetAmount, 0);
+  const totalActual =
+    summary?.totalActual ?? items.reduce((s, i) => s + i.actualAmount, 0);
   const remaining = summary?.remaining ?? totalBudget - totalActual;
   const isOver = remaining < 0;
+  const usedPct =
+    totalBudget > 0 ? Math.min(100, Math.round((totalActual / totalBudget) * 100)) : 0;
+
+  const donutSegments = categories.map((cat) => {
+    const totals = getCategoryTotal(cat.id);
+    return {
+      label: cat.name,
+      value: totals.actual > 0 ? totals.actual : totals.budget,
+    };
+  });
 
   const openAddCategory = () => {
     setEditingCat(null);
@@ -129,7 +153,10 @@ export default function RabPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutateCat(categories.map((c) => (c.id === updated.id ? updated : c)), false);
+        mutateCat(
+          categories.map((c) => (c.id === updated.id ? updated : c)),
+          false
+        );
       }
     } else {
       const res = await fetch(`/api/wedding/${weddingId}/categories`, {
@@ -150,8 +177,14 @@ export default function RabPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutateCat(categories.filter((c) => c.id !== catId), false);
-      mutateItem(items.filter((i) => i.categoryId !== catId), false);
+      mutateCat(
+        categories.filter((c) => c.id !== catId),
+        false
+      );
+      mutateItem(
+        items.filter((i) => i.categoryId !== catId),
+        false
+      );
     }
   };
 
@@ -194,7 +227,10 @@ export default function RabPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutateItem(items.map((i) => (i.id === updated.id ? updated : i)), false);
+        mutateItem(
+          items.map((i) => (i.id === updated.id ? updated : i)),
+          false
+        );
       }
     } else {
       const res = await fetch(`/api/wedding/${weddingId}/budget-items`, {
@@ -216,7 +252,10 @@ export default function RabPage() {
       { method: "DELETE" }
     );
     if (res.ok) {
-      mutateItem(items.filter((i) => i.id !== itemId), false);
+      mutateItem(
+        items.filter((i) => i.id !== itemId),
+        false
+      );
     }
   };
 
@@ -231,46 +270,79 @@ export default function RabPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-6 space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-2xl">Rencana Anggaran Biaya</h2>
-        <Button onClick={openAddCategory} className="hidden md:flex">
+        <h2 className="font-display text-2xl">Anggaran RAB</h2>
+        <Button onClick={openAddCategory} className="hidden md:flex h-11 rounded-xl">
           <Plus className="w-4 h-4 mr-2" /> Tambah Kategori
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 text-center">
-            <div>
-              <div className="text-sm text-muted-foreground">Total Budget</div>
-              <div className="font-display text-2xl tabular-nums">
-                {fmt(totalBudget)}
+      {/* Tactile Budget Summary & Donut Breakdown Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="rounded-2xl tactile-card">
+          <CardContent className="p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Total Anggaran</p>
+                <p className="font-display text-3xl font-bold tabular-nums mt-1">
+                  {fmt(totalBudget)}
+                </p>
               </div>
+              <StatusBadge variant={isOver ? "over" : "aman"} />
             </div>
-            <div>
-              <div className="text-sm text-muted-foreground">Total Aktual</div>
-              <div className="font-display text-2xl tabular-nums">
-                {fmt(totalActual)}
-              </div>
-            </div>
-            <div>
-              <div className="text-sm text-muted-foreground">Sisa</div>
-              <div className="font-display text-2xl tabular-nums">
-                {fmt(remaining)}
-              </div>
-              <StatusBadge
-                variant={isOver ? "over" : "aman"}
-                className="mt-1"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      <div className="space-y-6">
+            <div className="space-y-2">
+              <Progress value={usedPct} className="h-2.5 bg-muted" />
+              <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                <span>
+                  Terpakai {fmt(totalActual)} ({usedPct}%)
+                </span>
+                <span>Sisa {fmt(remaining)}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="rounded-xl bg-muted/60 p-3 border border-border">
+                <span className="block text-[11px] text-muted-foreground">
+                  Total Kategori
+                </span>
+                <span className="font-display text-lg font-bold tabular-nums">
+                  {categories.length} Kategori
+                </span>
+              </div>
+              <div className="rounded-xl bg-muted/60 p-3 border border-border">
+                <span className="block text-[11px] text-muted-foreground">
+                  Total Item RAB
+                </span>
+                <span className="font-display text-lg font-bold tabular-nums">
+                  {items.length} Item
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl tactile-card">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-display text-lg">Rincian Anggaran</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 pt-2">
+            <BudgetDonut
+              segments={donutSegments}
+              centerTitle="Terpakai"
+              centerValue={fmtCompact(totalActual)}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Category Ledger Cards */}
+      <div className="space-y-5">
         {categories.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">
-            Belum ada kategori. Tambahkan kategori untuk memulai.
-          </p>
+          <Card className="rounded-2xl tactile-card">
+            <CardContent className="p-8 text-center text-sm text-muted-foreground">
+              Belum ada kategori. Tambahkan kategori untuk memulai pencatatan RAB.
+            </CardContent>
+          </Card>
         )}
         {categories.map((cat) => {
           const totals = getCategoryTotal(cat.id);
@@ -278,108 +350,115 @@ export default function RabPage() {
           const catOver = totals.actual > totals.budget && totals.budget > 0;
 
           return (
-            <div key={cat.id} className="space-y-2">
-              <div className="flex items-center gap-3">
-                <div className="flex-1">
-                  <SectionHeading
-                    title={cat.name}
-                    value={fmt(totals.budget)}
-                  />
-                </div>
-                {catOver && <StatusBadge variant="over" />}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => openEditCategory(cat)}
-                >
-                  <Pencil className="w-4 h-4 mr-2" /> Edit
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="sm">
-                      <Trash className="w-4 h-4 mr-2" /> Hapus
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Hapus Kategori</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Kategori &quot;{cat.name}&quot; dan semua item di
-                        dalamnya akan dihapus. Lanjutkan?
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Batal</AlertDialogCancel>
-                      <AlertDialogAction onClick={() => deleteCategory(cat.id)}>
-                        Hapus
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-
-              {catItems.length === 0 ? (
-                <p className="text-sm text-muted-foreground pl-1">
-                  Belum ada item.
-                </p>
-              ) : (
-                catItems.map((item) => (
-                  <LedgerRow
-                    key={item.id}
-                    label={item.name}
-                    value={`${fmt(item.actualAmount)} / ${fmt(item.budgetAmount)}`}
-                    sublabel={item.notes || undefined}
-                  >
+            <Card key={cat.id} className="rounded-2xl tactile-card">
+              <CardContent className="p-5 sm:p-6 space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex-1 min-w-[200px]">
+                    <SectionHeading
+                      title={cat.name}
+                      value={fmt(totals.budget)}
+                      className="mb-0"
+                    />
+                  </div>
+                  {catOver && <StatusBadge variant="over" />}
+                  <div className="flex items-center gap-1">
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => openEditItem(item)}
+                      onClick={() => openEditCategory(cat)}
                     >
-                      <Pencil className="w-4 h-4 mr-2" /> Edit
+                      <Pencil className="w-4 h-4 mr-1.5" /> Edit
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="sm">
-                          <Trash className="w-4 h-4 mr-2" /> Hapus
+                          <Trash className="w-4 h-4 mr-1.5" /> Hapus
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Hapus Item</AlertDialogTitle>
+                          <AlertDialogTitle>Hapus Kategori</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Item &quot;{item.name}&quot; akan dihapus.
-                            Lanjutkan?
+                            Kategori &quot;{cat.name}&quot; dan semua item di
+                            dalamnya akan dihapus. Lanjutkan?
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Batal</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => deleteItem(item.id)}
-                          >
+                          <AlertDialogAction onClick={() => deleteCategory(cat.id)}>
                             Hapus
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
-                  </LedgerRow>
-                ))
-              )}
+                  </div>
+                </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => openAddItem(cat.id)}
-              >
-                <Plus className="w-4 h-4 mr-2" /> Item
-              </Button>
-            </div>
+                {catItems.length === 0 ? (
+                  <p className="text-sm text-muted-foreground pl-1">
+                    Belum ada item.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-border/70">
+                    {catItems.map((item) => (
+                      <LedgerRow
+                        key={item.id}
+                        label={item.name}
+                        value={`${fmt(item.actualAmount)} / ${fmt(item.budgetAmount)}`}
+                        sublabel={item.notes || undefined}
+                        className="border-b-0"
+                      >
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEditItem(item)}
+                        >
+                          <Pencil className="w-4 h-4 mr-1" /> Edit
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="sm">
+                              <Trash className="w-4 h-4 mr-1" /> Hapus
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Hapus Item</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Item &quot;{item.name}&quot; akan dihapus.
+                                Lanjutkan?
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Batal</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deleteItem(item.id)}>
+                                Hapus
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </LedgerRow>
+                    ))}
+                  </div>
+                )}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-xl h-10"
+                  onClick={() => openAddItem(cat.id)}
+                >
+                  <Plus className="w-4 h-4 mr-2" /> Tambah Item
+                </Button>
+              </CardContent>
+            </Card>
           );
         })}
       </div>
 
       <div className="md:hidden">
         <StickyActionBar>
-          <Button onClick={openAddCategory} className="w-full">
+          <Button onClick={openAddCategory} size="lg" className="w-full h-11 rounded-xl">
             <Plus className="w-4 h-4 mr-2" /> Tambah Kategori
           </Button>
         </StickyActionBar>
@@ -412,7 +491,7 @@ export default function RabPage() {
             </div>
           </div>
           <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11" onClick={saveCategory} disabled={!catName.trim()}>
+            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveCategory} disabled={!catName.trim()}>
               <Save className="mr-2 h-4 w-4" /> Simpan
             </Button>
           </div>
@@ -445,7 +524,7 @@ export default function RabPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="itemBudget">Budget</Label>
+                  <Label htmlFor="itemBudget">Budget (Rp)</Label>
                   <Input
                     id="itemBudget"
                     type="number"
@@ -455,7 +534,7 @@ export default function RabPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="itemActual">Aktual</Label>
+                  <Label htmlFor="itemActual">Aktual (Rp)</Label>
                   <Input
                     id="itemActual"
                     type="number"
@@ -477,8 +556,8 @@ export default function RabPage() {
             </div>
           </div>
           <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11" onClick={saveItem} disabled={!itemName.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan
+            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveItem} disabled={!itemName.trim()}>
+              <Save className="mr-2 h-4 w-4" /> Simpan Item
             </Button>
           </div>
         </SheetContent>

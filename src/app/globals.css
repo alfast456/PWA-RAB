@@ -2,26 +2,26 @@
 
 @layer base {
   :root {
-    --background: 16 45% 97%;
-    --foreground: 340 15% 20%;
+    --background: 24 45% 98%;
+    --foreground: 340 15% 18%;
     --card: 0 0% 100%;
-    --card-foreground: 340 15% 20%;
+    --card-foreground: 340 15% 18%;
     --popover: 0 0% 100%;
-    --popover-foreground: 340 15% 20%;
-    --primary: 347 35% 62%;
+    --popover-foreground: 340 15% 18%;
+    --primary: 335 25% 44%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 95 15% 58%;
+    --secondary: 105 18% 36%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 20 25% 93%;
-    --muted-foreground: 340 10% 40%;
-    --accent: 38 45% 55%;
+    --muted: 345 30% 95%;
+    --muted-foreground: 340 10% 42%;
+    --accent: 38 52% 48%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 6 45% 55%;
+    --destructive: 6 48% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 20 20% 88%;
-    --input: 20 20% 88%;
-    --ring: 347 35% 62%;
-    --radius: 0.75rem;
+    --border: 342 22% 90%;
+    --input: 342 22% 90%;
+    --ring: 335 25% 44%;
+    --radius: 1rem;
   }
 
   .dark {
@@ -67,8 +67,8 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-body);
@@ -84,4 +84,10 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
   }
+}
+
+.tactile-card {
+  box-shadow:
+    0 10px 24px -4px rgba(54, 46, 49, 0.08),
+    0 2px 6px 0 rgba(54, 46, 49, 0.04);
 }

@@ -39,11 +39,25 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex-1 flex items-center justify-center p-6">
-      <Card className="max-w-sm w-full">
+    <main className="relative flex-1 flex items-center justify-center p-6 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#F1D2D4]/60 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#C98A9A]/20 blur-2xl"
+      />
+      <Card className="relative max-w-sm w-full rounded-3xl tactile-card">
         <form onSubmit={handleSubmit}>
-          <CardHeader>
-            <CardTitle className="font-display text-center">Daftar</CardTitle>
+          <CardHeader className="text-center space-y-1.5">
+            <span className="text-[11px] font-semibold tracking-widest uppercase text-primary">
+              Wedding RAB Planner
+            </span>
+            <CardTitle className="font-display text-2xl">Buat Akun Baru</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Mulai susun rencana anggaran pernikahan dengan tenang
+            </p>
           </CardHeader>
           <CardContent className="space-y-4">
             {error && (
@@ -56,6 +70,7 @@ export default function RegisterPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                className="h-11 rounded-xl bg-background"
                 required
               />
             </div>
@@ -66,6 +81,7 @@ export default function RegisterPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="h-11 rounded-xl bg-background"
                 required
               />
             </div>
@@ -76,6 +92,7 @@ export default function RegisterPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                className="h-11 rounded-xl bg-background"
                 minLength={8}
                 required
               />
@@ -83,12 +100,12 @@ export default function RegisterPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full h-11 rounded-xl" disabled={loading}>
               {loading ? "Memproses..." : "Daftar"}
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               Sudah punya akun?{" "}
-              <Link href="/login" className="text-primary hover:underline">
+              <Link href="/login" className="text-primary font-medium hover:underline">
                 Login
               </Link>
             </p>

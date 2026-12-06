@@ -34,11 +34,25 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex-1 flex items-center justify-center p-6">
-      <Card className="max-w-sm w-full">
+    <main className="relative flex-1 flex items-center justify-center p-6 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#F1D2D4]/60 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#C98A9A]/20 blur-2xl"
+      />
+      <Card className="relative max-w-sm w-full rounded-3xl tactile-card">
         <form onSubmit={handleSubmit}>
-          <CardHeader>
-            <CardTitle className="font-display text-center">Login</CardTitle>
+          <CardHeader className="text-center space-y-1.5">
+            <span className="text-[11px] font-semibold tracking-widest uppercase text-primary">
+              Wedding RAB Planner
+            </span>
+            <CardTitle className="font-display text-2xl">Masuk ke Akun</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Kelola anggaran &amp; persiapan pernikahan bersama pasangan
+            </p>
           </CardHeader>
           <CardContent className="space-y-4">
             {error && (
@@ -51,6 +65,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="h-11 rounded-xl bg-background"
                 required
               />
             </div>
@@ -61,17 +76,18 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                className="h-11 rounded-xl bg-background"
                 required
               />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Memproses..." : "Login"}
+            <Button type="submit" className="w-full h-11 rounded-xl" disabled={loading}>
+              {loading ? "Memproses..." : "Masuk"}
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               Belum punya akun?{" "}
-              <Link href="/register" className="text-primary hover:underline">
+              <Link href="/register" className="text-primary font-medium hover:underline">
                 Daftar
               </Link>
             </p>
