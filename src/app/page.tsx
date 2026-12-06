@@ -44,8 +44,17 @@ const FEATURES = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
-  const session = await getServerSession(authOptions);
+  let session = null;
+  if (process.env.NEXTAUTH_SECRET) {
+    try {
+      session = await getServerSession(authOptions);
+    } catch {
+      session = null;
+    }
+  }
 
   if (session?.user?.id) {
     redirect("/wedding");

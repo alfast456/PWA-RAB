@@ -11,7 +11,7 @@ Dokumen ini merangkum alur kerja harian dari desain di FigCraft, pengembangan ap
 3. Pastikan pemetaan komponen di [figcraft.connect.json](../figcraft.connect.json) tetap sinkron dengan komponen React di `src/components/wedding/`.
 
 ## 2. Alur Pengembangan Lokal
-1. Pastikan `.env.local` terisi `DATABASE_URL`, `NEXTAUTH_SECRET`, dan `NEXTAUTH_URL`.
+1. Salin `.env.example` menjadi `.env.local` dan isi `DATABASE_URL`, `NEXTAUTH_SECRET`, serta `NEXTAUTH_URL`.
 2. Sinkronkan skema Prisma saat ada perubahan di [prisma/schema.prisma](../prisma/schema.prisma):
    ```bash
    npx prisma db push
@@ -25,6 +25,7 @@ Dokumen ini merangkum alur kerja harian dari desain di FigCraft, pengembangan ap
    npm test
    npm run lint
    npm run build
+   npm run test:e2e
    ```
 
 ## 3. GitHub Actions CI & Deploy
@@ -32,9 +33,11 @@ Dokumen ini merangkum alur kerja harian dari desain di FigCraft, pengembangan ap
   Berjalan otomatis pada setiap `push` dan `pull_request` ke branch `main`:
   1. Validasi [figcraft.connect.json](../figcraft.connect.json)
   2. `npx prisma generate`
-  3. `npm test` (unit test & isolasi multi-tenant)
+  3. `npm test` (unit test, isolasi multi-tenant, & contract assets)
   4. `npm run lint`
   5. `npm run build`
+  6. `npm run test:e2e` (Playwright smoke & responsive desktop/mobile)
+- **Health Endpoint:** `GET /api/health` (tambahkan `?checkDb=1` untuk verifikasi koneksi PostgreSQL langsung).
 - **Deploy Production ([.github/workflows/deploy.yml](../.github/workflows/deploy.yml)):**
   Dapat dijalankan manual dari tab **Actions → Deploy Production → Run workflow**, atau otomatis setelah `CI` sukses bila repository variable `ENABLE_AUTO_DEPLOY` bernilai `true`.
   Secrets yang dibutuhkan di **GitHub → Settings → Secrets and variables → Actions**:
