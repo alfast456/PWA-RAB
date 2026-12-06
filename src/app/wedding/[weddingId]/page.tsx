@@ -5,23 +5,22 @@ import useSWR from "swr";
 import Link from "next/link";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
+import {
+  formatRupiah,
+  formatCompactRupiah,
+  formatDateId,
+  getCountdownParts,
+} from "@/lib/format";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
 import { LedgerRow } from "@/components/wedding/ledger-row";
 import { StatusBadge } from "@/components/wedding/status-badge";
 import { SectionHeading } from "@/components/wedding/section-heading";
 import { PageSkeleton } from "@/components/wedding/page-skeleton";
+import { BottomFormSheet } from "@/components/wedding/bottom-form-sheet";
 import {
   CheckCircle2,
   Wallet,
@@ -32,7 +31,6 @@ import {
   Users,
   CalendarDays,
   Pencil,
-  Save,
 } from "lucide-react";
 
 interface Summary {
@@ -49,35 +47,6 @@ interface WeddingInfo {
   name: string;
   weddingDate?: string | null;
   members?: { id: string }[];
-}
-
-const fmt = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount);
-
-const fmtCompact = (amount: number) => {
-  if (Math.abs(amount) >= 1_000_000_000) {
-    return `Rp ${(amount / 1_000_000_000).toFixed(1).replace(".0", "")}M`;
-  }
-  if (Math.abs(amount) >= 1_000_000) {
-    return `Rp ${(amount / 1_000_000).toFixed(1).replace(".0", "")}jt`;
-  }
-  return fmt(amount);
-};
-
-function getCountdownParts(dateStr?: string | null) {
-  if (!dateStr) return null;
-  const target = new Date(dateStr).getTime();
-  const diff = Math.max(0, target - Date.now());
-  const totalHours = Math.floor(diff / (1000 * 60 * 60));
-  const totalDays = Math.floor(totalHours / 24);
-  const weeks = Math.floor(totalDays / 7);
-  const days = totalDays % 7;
-  const hours = totalHours % 24;
-  return { weeks, days, hours, isPast: target <= Date.now() };
 }
 
 export default function WeddingDashboardPage() {
@@ -156,19 +125,14 @@ export default function WeddingDashboardPage() {
   const countdown = getCountdownParts(wedding?.weddingDate);
 
   const formattedDate = wedding?.weddingDate
-    ? new Date(wedding.weddingDate).toLocaleDateString("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
+    ? formatDateId(wedding.weddingDate, "long")
     : "Tanggal pernikahan belum diatur";
 
   const quickLinks = [
     {
       href: `/wedding/${weddingId}/rab`,
       title: "RAB Anggaran",
-      sub: fmtCompact(summary.totalBudget),
+      sub: formatCompactRupiah(summary.totalBudget),
       icon: Wallet,
     },
     {
@@ -242,7 +206,7 @@ export default function WeddingDashboardPage() {
             <button
               type="button"
               onClick={openEditWedding}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 px-3.5 py-2.5 text-xs font-medium text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 px-3.5 py-2.5 text-xs font-medium text-white motion-safe:transition-colors cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
               {countdown ? "Edit Info" : "Atur Tanggal"}
@@ -276,12 +240,12 @@ export default function WeddingDashboardPage() {
             <p className="text-xs font-semibold text-foreground">Total Budget</p>
             <p
               className="font-display text-2xl font-bold text-primary tabular-nums truncate"
-              title={fmt(summary.totalBudget)}
+              title={formatRupiah(summary.totalBudget)}
             >
-              {fmtCompact(summary.totalBudget)}
+              {formatCompactRupiah(summary.totalBudget)}
             </p>
             <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-              Sisa {fmtCompact(summary.remaining)}
+              Sisa {formatCompactRupiah(summary.remaining)}
             </p>
           </CardContent>
         </Card>
@@ -294,9 +258,9 @@ export default function WeddingDashboardPage() {
             <p className="text-xs font-semibold text-foreground">Terpakai</p>
             <p
               className="font-display text-2xl font-bold text-primary tabular-nums truncate"
-              title={fmt(summary.totalActual)}
+              title={formatRupiah(summary.totalActual)}
             >
-              {fmtCompact(summary.totalActual)}
+              {formatCompactRupiah(summary.totalActual)}
             </p>
             <p className="text-[11px] text-muted-foreground tabular-nums">
               {budgetUsedPct}% dari total RAB
@@ -332,7 +296,7 @@ export default function WeddingDashboardPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-2xl bg-muted/70 hover:bg-muted border border-border p-4 transition-colors flex items-start justify-between gap-2"
+                className="rounded-2xl bg-muted/70 hover:bg-muted border border-border p-4 motion-safe:transition-colors flex items-start justify-between gap-2"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground truncate">
@@ -365,19 +329,19 @@ export default function WeddingDashboardPage() {
               <div>
                 <div className="text-xs text-muted-foreground">Total Budget</div>
                 <div className="font-display text-xl tabular-nums mt-1">
-                  {fmt(summary.totalBudget)}
+                  {formatRupiah(summary.totalBudget)}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Total Aktual</div>
                 <div className="font-display text-xl tabular-nums mt-1">
-                  {fmt(summary.totalActual)}
+                  {formatRupiah(summary.totalActual)}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Sisa</div>
                 <div className="font-display text-xl tabular-nums mt-1">
-                  {fmt(summary.remaining)}
+                  {formatRupiah(summary.remaining)}
                 </div>
               </div>
             </div>
@@ -432,11 +396,9 @@ export default function WeddingDashboardPage() {
                       key={idx}
                       label={p.vendorName}
                       sublabel={
-                        p.dueDate
-                          ? new Date(p.dueDate).toLocaleDateString("id-ID")
-                          : undefined
+                        p.dueDate ? formatDateId(p.dueDate, "short") : undefined
                       }
-                      value={fmt(p.amount)}
+                      value={formatRupiah(p.amount)}
                     >
                       <StatusBadge
                         variant={isPast ? "overdue" : "jatuh-tempo"}
@@ -450,47 +412,36 @@ export default function WeddingDashboardPage() {
         </Card>
       </div>
 
-      <Sheet open={editOpen} onOpenChange={setEditOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>Edit Info Pernikahan</SheetTitle>
-            <SheetDescription>
-              Perbarui nama wedding dan tanggal hari H untuk countdown.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="wName">Nama Wedding</Label>
-              <Input
-                id="wName"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="wDate">Tanggal Pernikahan</Label>
-              <Input
-                id="wDate"
-                type="date"
-                value={editDate}
-                onChange={(e) => setEditDate(e.target.value)}
-              />
-            </div>
+      <BottomFormSheet
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        title="Edit Info Pernikahan"
+        description="Perbarui nama wedding dan tanggal hari H untuk countdown."
+        submitLabel={savingWedding ? "Menyimpan..." : "Simpan Perubahan"}
+        submitDisabled={savingWedding || !editName.trim()}
+        onSubmit={saveWeddingInfo}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="wName">Nama Wedding</Label>
+            <Input
+              id="wName"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              required
+            />
           </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button
-              size="lg"
-              className="w-full h-11 rounded-xl"
-              onClick={saveWeddingInfo}
-              disabled={savingWedding || !editName.trim()}
-            >
-              <Save className="mr-2 h-4 w-4" />
-              {savingWedding ? "Menyimpan..." : "Simpan Perubahan"}
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="wDate">Tanggal Pernikahan</Label>
+            <Input
+              id="wDate"
+              type="date"
+              value={editDate}
+              onChange={(e) => setEditDate(e.target.value)}
+            />
           </div>
-        </SheetContent>
-      </Sheet>
+        </div>
+      </BottomFormSheet>
     </div>
   );
 }

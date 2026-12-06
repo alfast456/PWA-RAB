@@ -4,19 +4,13 @@ import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
+import { formatRupiah, formatCompactRupiah } from "@/lib/format";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -40,24 +34,24 @@ import { StatusBadge } from "@/components/wedding/status-badge";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
 import { BudgetDonut } from "@/components/wedding/budget-donut";
 import { PageSkeleton } from "@/components/wedding/page-skeleton";
+import { BottomFormSheet } from "@/components/wedding/bottom-form-sheet";
+import { EmptyStateCard } from "@/components/wedding/empty-state-card";
 import { buildRabCsv, triggerCsvDownload } from "@/lib/rab-export";
 import {
   Plus,
   Pencil,
   Trash,
-  Save,
   Download,
   Printer,
   Search,
   Sparkles,
   MoreHorizontal,
+  Wallet,
 } from "lucide-react";
 
 interface Category {
   id: string;
   name: string;
-  totalBudget?: number;
-  totalActual?: number;
 }
 
 interface BudgetItem {
@@ -76,23 +70,6 @@ const STARTER_CATEGORIES = [
   "Dokumentasi",
   "Busana & MUA",
 ];
-
-const fmt = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount);
-
-const fmtCompact = (amount: number) => {
-  if (Math.abs(amount) >= 1_000_000_000) {
-    return `Rp ${(amount / 1_000_000_000).toFixed(1).replace(".0", "")}M`;
-  }
-  if (Math.abs(amount) >= 1_000_000) {
-    return `Rp ${(amount / 1_000_000).toFixed(1).replace(".0", "")}jt`;
-  }
-  return fmt(amount);
-};
 
 export default function RabPage() {
   const params = useParams();
@@ -180,9 +157,7 @@ export default function RabPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name }),
         });
-        if (res.ok) {
-          created.push(await res.json());
-        }
+        if (res.ok) created.push(await res.json());
       }
       if (created.length > 0) {
         mutateCat([...categories, ...created], false);
@@ -219,10 +194,7 @@ export default function RabPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutateCat(
-          categories.map((c) => (c.id === updated.id ? updated : c)),
-          false
-        );
+        mutateCat(categories.map((c) => (c.id === updated.id ? updated : c)), false);
         toast.success("Kategori diperbarui");
       } else {
         toast.error("Gagal memperbarui kategori");
@@ -249,14 +221,8 @@ export default function RabPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutateCat(
-        categories.filter((c) => c.id !== catId),
-        false
-      );
-      mutateItem(
-        items.filter((i) => i.categoryId !== catId),
-        false
-      );
+      mutateCat(categories.filter((c) => c.id !== catId), false);
+      mutateItem(items.filter((i) => i.categoryId !== catId), false);
       toast.success("Kategori dihapus");
     } else {
       toast.error("Gagal menghapus kategori");
@@ -302,10 +268,7 @@ export default function RabPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutateItem(
-          items.map((i) => (i.id === updated.id ? updated : i)),
-          false
-        );
+        mutateItem(items.map((i) => (i.id === updated.id ? updated : i)), false);
         toast.success("Item RAB diperbarui");
       } else {
         toast.error("Gagal memperbarui item RAB");
@@ -333,10 +296,7 @@ export default function RabPage() {
       { method: "DELETE" }
     );
     if (res.ok) {
-      mutateItem(
-        items.filter((i) => i.id !== itemId),
-        false
-      );
+      mutateItem(items.filter((i) => i.id !== itemId), false);
       toast.success("Item RAB dihapus");
     } else {
       toast.error("Gagal menghapus item RAB");
@@ -426,7 +386,7 @@ export default function RabPage() {
               <div>
                 <p className="text-xs text-muted-foreground">Total Anggaran</p>
                 <p className="font-display text-3xl font-bold tabular-nums mt-1">
-                  {fmt(totalBudget)}
+                  {formatRupiah(totalBudget)}
                 </p>
               </div>
               <StatusBadge variant={isOver ? "over" : "aman"} />
@@ -436,9 +396,9 @@ export default function RabPage() {
               <Progress value={usedPct} className="h-2.5 bg-muted" />
               <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                 <span>
-                  Terpakai {fmt(totalActual)} ({usedPct}%)
+                  Terpakai {formatRupiah(totalActual)} ({usedPct}%)
                 </span>
-                <span>Sisa {fmt(remaining)}</span>
+                <span>Sisa {formatRupiah(remaining)}</span>
               </div>
             </div>
 
@@ -471,7 +431,7 @@ export default function RabPage() {
             <BudgetDonut
               segments={donutSegments}
               centerTitle="Terpakai"
-              centerValue={fmtCompact(totalActual)}
+              centerValue={formatCompactRupiah(totalActual)}
             />
           </CardContent>
         </Card>
@@ -480,21 +440,19 @@ export default function RabPage() {
       {/* Category Ledger Cards */}
       <div className="space-y-5">
         {categories.length === 0 ? (
-          <Card className="rounded-2xl tactile-card">
-            <CardContent className="p-8 text-center space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Belum ada kategori anggaran. Mulai cepat dengan template standar atau buat manual.
-              </p>
-              <div className="flex flex-wrap justify-center gap-3">
+          <EmptyStateCard
+            icon={<Wallet className="w-6 h-6" />}
+            title="Belum ada kategori anggaran"
+            description="Mulai cepat dengan template kategori pernikahan standar atau buat kategori manual."
+            action={
+              <>
                 <Button
                   onClick={seedStarterCategories}
                   disabled={seedingTemplates}
                   className="h-11 rounded-xl"
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
-                  {seedingTemplates
-                    ? "Menyiapkan Template..."
-                    : "Gunakan Template Kategori"}
+                  {seedingTemplates ? "Menyiapkan Template..." : "Gunakan Template Kategori"}
                 </Button>
                 <Button
                   variant="outline"
@@ -503,15 +461,13 @@ export default function RabPage() {
                 >
                   <Plus className="w-4 h-4 mr-2" /> Buat Manual
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </>
+            }
+          />
         ) : visibleCategories.length === 0 ? (
-          <Card className="rounded-2xl tactile-card">
-            <CardContent className="p-8 text-center text-sm text-muted-foreground">
-              Tidak ada kategori atau item yang cocok dengan &quot;{search}&quot;.
-            </CardContent>
-          </Card>
+          <EmptyStateCard
+            description={`Tidak ada kategori atau item yang cocok dengan "${search}".`}
+          />
         ) : (
           visibleCategories.map((cat) => {
             const totals = getCategoryTotal(cat.id);
@@ -538,7 +494,7 @@ export default function RabPage() {
                     <div className="flex-1 min-w-[200px]">
                       <SectionHeading
                         title={cat.name}
-                        value={fmt(totals.budget)}
+                        value={formatRupiah(totals.budget)}
                         className="mb-0"
                       />
                     </div>
@@ -546,8 +502,8 @@ export default function RabPage() {
                       variant={catOver ? "over" : "aman"}
                       label={
                         catOver
-                          ? `Over ${fmtCompact(Math.abs(catDelta))}`
-                          : `Hemat ${fmtCompact(catDelta)}`
+                          ? `Over ${formatCompactRupiah(Math.abs(catDelta))}`
+                          : `Hemat ${formatCompactRupiah(catDelta)}`
                       }
                     />
                     <div className="flex items-center gap-1 print:hidden">
@@ -586,7 +542,7 @@ export default function RabPage() {
                   <div className="space-y-1">
                     <Progress value={catPct} className="h-1.5 bg-muted" />
                     <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
-                      <span>Realisasi {fmt(totals.actual)}</span>
+                      <span>Realisasi {formatRupiah(totals.actual)}</span>
                       <span>{catPct}%</span>
                     </div>
                   </div>
@@ -601,7 +557,7 @@ export default function RabPage() {
                         <LedgerRow
                           key={item.id}
                           label={item.name}
-                          value={`${fmt(item.actualAmount)} / ${fmt(item.budgetAmount)}`}
+                          value={`${formatRupiah(item.actualAmount)} / ${formatRupiah(item.budgetAmount)}`}
                           sublabel={item.notes || undefined}
                           className="border-b-0"
                         >
@@ -671,104 +627,82 @@ export default function RabPage() {
         </StickyActionBar>
       </div>
 
-      <Sheet open={catDialogOpen} onOpenChange={setCatDialogOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>
-              {editingCat ? "Edit Kategori" : "Tambah Kategori"}
-            </SheetTitle>
-            <SheetDescription>
-              {editingCat
-                ? "Ubah nama kategori."
-                : "Masukkan nama kategori baru."}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="catName">Nama Kategori</Label>
-                <Input
-                  id="catName"
-                  value={catName}
-                  onChange={(e) => setCatName(e.target.value)}
-                  placeholder="Nama kategori"
-                  required
-                />
-              </div>
-            </div>
-          </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveCategory} disabled={!catName.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan
-            </Button>
-          </div>
-        </SheetContent>
-      </Sheet>
+      <BottomFormSheet
+        open={catDialogOpen}
+        onOpenChange={setCatDialogOpen}
+        title={editingCat ? "Edit Kategori" : "Tambah Kategori"}
+        description={editingCat ? "Ubah nama kategori." : "Masukkan nama kategori baru."}
+        submitLabel="Simpan Kategori"
+        submitDisabled={!catName.trim()}
+        onSubmit={saveCategory}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="catName">Nama Kategori</Label>
+          <Input
+            id="catName"
+            value={catName}
+            onChange={(e) => setCatName(e.target.value)}
+            placeholder="Nama kategori"
+            required
+          />
+        </div>
+      </BottomFormSheet>
 
-      <Sheet open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>
-              {editingItem ? "Edit Item" : "Tambah Item"}
-            </SheetTitle>
-            <SheetDescription>
-              {editingItem
-                ? "Ubah detail budget item."
-                : "Masukkan detail budget item baru."}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="itemName">Nama Item</Label>
-                <Input
-                  id="itemName"
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
-                  placeholder="Nama item"
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="itemBudget">Budget (Rp)</Label>
-                  <Input
-                    id="itemBudget"
-                    type="number"
-                    value={itemBudget}
-                    onChange={(e) => setItemBudget(e.target.value)}
-                    placeholder="0"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="itemActual">Aktual (Rp)</Label>
-                  <Input
-                    id="itemActual"
-                    type="number"
-                    value={itemActual}
-                    onChange={(e) => setItemActual(e.target.value)}
-                    placeholder="0"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="itemNotes">Catatan</Label>
-                <Input
-                  id="itemNotes"
-                  value={itemNotes}
-                  onChange={(e) => setItemNotes(e.target.value)}
-                  placeholder="Catatan (opsional)"
-                />
-              </div>
+      <BottomFormSheet
+        open={itemDialogOpen}
+        onOpenChange={setItemDialogOpen}
+        title={editingItem ? "Edit Item" : "Tambah Item"}
+        description={
+          editingItem ? "Ubah detail budget item." : "Masukkan detail budget item baru."
+        }
+        submitLabel="Simpan Item"
+        submitDisabled={!itemName.trim()}
+        onSubmit={saveItem}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="itemName">Nama Item</Label>
+            <Input
+              id="itemName"
+              value={itemName}
+              onChange={(e) => setItemName(e.target.value)}
+              placeholder="Nama item"
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="itemBudget">Budget (Rp)</Label>
+              <Input
+                id="itemBudget"
+                type="number"
+                value={itemBudget}
+                onChange={(e) => setItemBudget(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="itemActual">Aktual (Rp)</Label>
+              <Input
+                id="itemActual"
+                type="number"
+                value={itemActual}
+                onChange={(e) => setItemActual(e.target.value)}
+                placeholder="0"
+              />
             </div>
           </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveItem} disabled={!itemName.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan Item
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="itemNotes">Catatan</Label>
+            <Input
+              id="itemNotes"
+              value={itemNotes}
+              onChange={(e) => setItemNotes(e.target.value)}
+              placeholder="Catatan (opsional)"
+            />
           </div>
-        </SheetContent>
-      </Sheet>
+        </div>
+      </BottomFormSheet>
     </div>
   );
 }

@@ -1,6 +1,14 @@
 {
   "links": [
     {
+      "component": "BottomFormSheet",
+      "importPath": "@/components/wedding/bottom-form-sheet",
+      "language": "react",
+      "name": "BottomFormSheet",
+      "source": "src/components/wedding/bottom-form-sheet.tsx",
+      "template": "<BottomFormSheet open={open} onOpenChange={onOpenChange} title={title} description={description} submitLabel={submitLabel} onSubmit={onSubmit} isSubmitting={isSubmitting}>{children}</BottomFormSheet>"
+    },
+    {
       "component": "BottomNav",
       "importPath": "@/components/wedding/bottom-nav",
       "language": "react",
@@ -8,6 +16,14 @@
       "notes": "Fixed mobile bottom navigation bar for wedding workspace routes",
       "source": "src/components/wedding/bottom-nav.tsx",
       "template": "<BottomNav weddingId={weddingId} />"
+    },
+    {
+      "component": "EmptyStateCard",
+      "importPath": "@/components/wedding/empty-state-card",
+      "language": "react",
+      "name": "EmptyStateCard",
+      "source": "src/components/wedding/empty-state-card.tsx",
+      "template": "<EmptyStateCard icon={icon} title={title} description={description} action={action} />"
     },
     {
       "component": "LedgerRow",

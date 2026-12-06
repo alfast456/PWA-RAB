@@ -4,18 +4,12 @@ import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
+import { formatDateId } from "@/lib/format";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
 import {
   Select,
   SelectTrigger,
@@ -36,7 +30,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
 import { PageSkeleton } from "@/components/wedding/page-skeleton";
-import { Calendar, MapPin, Plus, Pencil, Trash, Save } from "lucide-react";
+import { BottomFormSheet } from "@/components/wedding/bottom-form-sheet";
+import { EmptyStateCard } from "@/components/wedding/empty-state-card";
+import { Calendar, MapPin, Plus, Pencil, Trash, CalendarDays } from "lucide-react";
 
 interface WeddingEvent {
   id: string;
@@ -137,10 +133,7 @@ export default function EventsPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutate(
-          events.map((e) => (e.id === updated.id ? updated : e)),
-          false
-        );
+        mutate(events.map((e) => (e.id === updated.id ? updated : e)), false);
         toast.success("Acara diperbarui");
       } else {
         toast.error("Gagal memperbarui acara");
@@ -167,10 +160,7 @@ export default function EventsPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutate(
-        events.filter((e) => e.id !== eventId),
-        false
-      );
+      mutate(events.filter((e) => e.id !== eventId), false);
       toast.success("Acara dihapus");
     } else {
       toast.error("Gagal menghapus acara");
@@ -198,7 +188,7 @@ export default function EventsPage() {
               key={cat}
               type="button"
               onClick={() => setFilter(cat)}
-              className={`px-4 py-2 rounded-full text-xs font-medium transition-colors shrink-0 cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-medium motion-safe:transition-colors shrink-0 cursor-pointer ${
                 active
                   ? "bg-primary text-primary-foreground"
                   : "bg-card text-muted-foreground border border-border hover:text-foreground"
@@ -220,11 +210,16 @@ export default function EventsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredEvents.length === 0 ? (
-          <Card className="col-span-full rounded-2xl tactile-card">
-            <CardContent className="p-8 text-center text-sm text-muted-foreground">
-              Belum ada rangkaian acara. Tambahkan Lamaran, Akad, atau Resepsi.
-            </CardContent>
-          </Card>
+          <EmptyStateCard
+            icon={<CalendarDays className="w-6 h-6" />}
+            title="Belum ada rangkaian acara"
+            description="Tambahkan jadwal Lamaran, Akad, Midodareni, atau Resepsi agar timeline terlihat jelas."
+            action={
+              <Button onClick={openAdd} className="h-11 rounded-xl">
+                <Plus className="w-4 h-4 mr-2" /> Tambah Acara
+              </Button>
+            }
+          />
         ) : (
           filteredEvents.map((ev, index) => {
             const badge = STATUS_BADGE[ev.status] ?? STATUS_BADGE.PLANNING;
@@ -267,11 +262,7 @@ export default function EventsPage() {
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           {ev.eventDate
-                            ? new Date(ev.eventDate).toLocaleDateString("id-ID", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                              })
+                            ? formatDateId(ev.eventDate, "short")
                             : "Tanggal belum ditentukan"}
                         </span>
                       </div>
@@ -336,98 +327,88 @@ export default function EventsPage() {
         </StickyActionBar>
       </div>
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>{editing ? "Edit Acara" : "Tambah Acara"}</SheetTitle>
-            <SheetDescription>
-              Catat rangkaian acara pernikahan Anda.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6 space-y-4">
+      <BottomFormSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title={editing ? "Edit Acara" : "Tambah Acara"}
+        description="Catat rangkaian acara pernikahan Anda."
+        submitLabel="Simpan Acara"
+        submitDisabled={!title.trim()}
+        onSubmit={saveEvent}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="evTitle">Nama Acara</Label>
+            <Input
+              id="evTitle"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Misal: Akad Nikah & Resepsi"
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="evTitle">Nama Acara</Label>
-              <Input
-                id="evTitle"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Misal: Akad Nikah & Resepsi"
-                required
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Kategori</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.filter((c) => c !== "Semua").map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select
-                  value={status}
-                  onValueChange={(v) => setStatus(v as WeddingEvent["status"])}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PLANNING">Persiapan</SelectItem>
-                    <SelectItem value="UPCOMING">Mendatang</SelectItem>
-                    <SelectItem value="COMPLETED">Selesai</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <Label>Kategori</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.filter((c) => c !== "Semua").map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="evDate">Tanggal Acara</Label>
-              <Input
-                id="evDate"
-                type="date"
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="evLoc">Lokasi</Label>
-              <Input
-                id="evLoc"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Nama gedung / alamat"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="evNotes">Catatan</Label>
-              <Input
-                id="evNotes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Catatan singkat (opsional)"
-              />
+              <Label>Status</Label>
+              <Select
+                value={status}
+                onValueChange={(v) => setStatus(v as WeddingEvent["status"])}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PLANNING">Persiapan</SelectItem>
+                  <SelectItem value="UPCOMING">Mendatang</SelectItem>
+                  <SelectItem value="COMPLETED">Selesai</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button
-              size="lg"
-              className="w-full h-11 rounded-xl"
-              onClick={saveEvent}
-              disabled={!title.trim()}
-            >
-              <Save className="mr-2 h-4 w-4" /> Simpan Acara
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="evDate">Tanggal Acara</Label>
+            <Input
+              id="evDate"
+              type="date"
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+            />
           </div>
-        </SheetContent>
-      </Sheet>
+          <div className="space-y-2">
+            <Label htmlFor="evLoc">Lokasi</Label>
+            <Input
+              id="evLoc"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Nama gedung / alamat"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="evNotes">Catatan</Label>
+            <Input
+              id="evNotes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Catatan singkat (opsional)"
+            />
+          </div>
+        </div>
+      </BottomFormSheet>
     </div>
   );
 }

@@ -3,14 +3,14 @@
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { AuthShell } from "@/components/wedding/auth-shell";
+import { CheckCircle2 } from "lucide-react";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -111,54 +111,14 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="relative flex-1 flex items-center justify-center p-4 sm:p-6 overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#F1D2D4]/70 blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#C98A9A]/25 blur-2xl"
-      />
-
-      <div className="relative z-10 w-full max-w-4xl space-y-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Beranda
-        </Link>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          <div className="hidden md:flex flex-col justify-between rounded-3xl bg-[#F7EFF1] border border-border p-7 tactile-card">
-            <div className="space-y-3">
-              <span className="inline-block rounded-full bg-card px-3 py-1 text-[11px] font-semibold text-primary border border-border">
-                Invitation Ledger
-              </span>
-              <h2 className="font-display text-2xl font-bold text-foreground leading-snug">
-                Catat setiap rupiah &amp; jadwal vendor dengan tenang.
-              </h2>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Data pernikahan Anda terisolasi aman dan selalu sinkron antara
-                kedua calon pengantin.
-              </p>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-border bg-[#F1D2D4] mt-6">
-              <Image
-                src="/images/pwa-rab-diorama.png"
-                alt="Ilustrasi Wedding RAB Planner"
-                width={640}
-                height={480}
-                className="w-full h-44 object-cover"
-              />
-            </div>
-          </div>
-
-          <Suspense fallback={<div className="rounded-3xl bg-card border border-border p-8" />}>
-            <LoginForm />
-          </Suspense>
-        </div>
-      </div>
-    </main>
+    <AuthShell
+      badgeText="Invitation Ledger"
+      asideTitle="Catat setiap rupiah & jadwal vendor dengan tenang."
+      asideDescription="Data pernikahan Anda terisolasi aman dan selalu sinkron antara kedua calon pengantin."
+    >
+      <Suspense fallback={<div className="rounded-3xl bg-card border border-border p-8" />}>
+        <LoginForm />
+      </Suspense>
+    </AuthShell>
   );
 }

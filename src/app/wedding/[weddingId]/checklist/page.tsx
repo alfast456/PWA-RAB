@@ -4,6 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
+import { formatDateId } from "@/lib/format";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,13 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -40,7 +34,9 @@ import {
 import { StatusBadge } from "@/components/wedding/status-badge";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
 import { PageSkeleton } from "@/components/wedding/page-skeleton";
-import { Plus, Trash, Save, Pencil } from "lucide-react";
+import { BottomFormSheet } from "@/components/wedding/bottom-form-sheet";
+import { EmptyStateCard } from "@/components/wedding/empty-state-card";
+import { Plus, Trash, Pencil, CheckSquare } from "lucide-react";
 
 interface Task {
   id: string;
@@ -128,10 +124,7 @@ export default function ChecklistPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutateTasks(
-          tasks.map((t) => (t.id === updated.id ? updated : t)),
-          false
-        );
+        mutateTasks(tasks.map((t) => (t.id === updated.id ? updated : t)), false);
         toast.success("Task diperbarui");
       } else {
         toast.error("Gagal memperbarui task");
@@ -162,10 +155,7 @@ export default function ChecklistPage() {
     });
     if (res.ok) {
       const updated = await res.json();
-      mutateTasks(
-        tasks.map((t) => (t.id === taskId ? updated : t)),
-        false
-      );
+      mutateTasks(tasks.map((t) => (t.id === taskId ? updated : t)), false);
       toast.success(isDone ? "Task ditandai selesai" : "Task dibuka kembali");
     } else {
       toast.error("Gagal mengubah status task");
@@ -177,10 +167,7 @@ export default function ChecklistPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutateTasks(
-        tasks.filter((t) => t.id !== taskId),
-        false
-      );
+      mutateTasks(tasks.filter((t) => t.id !== taskId), false);
       toast.success("Task dihapus");
     } else {
       toast.error("Gagal menghapus task");
@@ -256,7 +243,6 @@ export default function ChecklistPage() {
         </CardContent>
       </Card>
 
-      {/* Inline Quick-Add Input */}
       <form onSubmit={handleQuickAdd} className="flex gap-2">
         <Input
           value={quickTitle}
@@ -296,16 +282,19 @@ export default function ChecklistPage() {
 
       <div className="space-y-3">
         {filteredTasks.length === 0 ? (
-          <Card className="rounded-2xl tactile-card">
-            <CardContent className="p-8 text-center text-sm text-muted-foreground">
-              Tidak ada tugas di kategori ini.
-            </CardContent>
-          </Card>
+          <EmptyStateCard
+            icon={<CheckSquare className="w-6 h-6" />}
+            description={
+              tasks.length === 0
+                ? "Belum ada tugas persiapan. Gunakan kolom di atas untuk menambah tugas pertama."
+                : "Tidak ada tugas di kategori ini."
+            }
+          />
         ) : (
           filteredTasks.map((t) => (
             <div
               key={t.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card border border-border p-4 tactile-card transition-shadow hover:shadow-md"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card border border-border p-4 tactile-card motion-safe:transition-shadow hover:shadow-md"
             >
               <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
                 <Checkbox
@@ -324,9 +313,7 @@ export default function ChecklistPage() {
                     {t.title}
                   </span>
                   <span className="text-xs text-muted-foreground block truncate mt-0.5">
-                    {t.dueDate
-                      ? new Date(t.dueDate).toLocaleDateString("id-ID")
-                      : "Tanpa tenggat waktu"}
+                    {t.dueDate ? formatDateId(t.dueDate, "short") : "Tanpa tenggat waktu"}
                     {t.assignedTo && ` • ${t.assignedTo.name}`}
                   </span>
                 </div>
@@ -396,72 +383,65 @@ export default function ChecklistPage() {
         </StickyActionBar>
       </div>
 
-      <Sheet open={dialogOpen} onOpenChange={setDialogOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0 w-full">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>{editingTask ? "Edit Task" : "Tambah Task"}</SheetTitle>
-            <SheetDescription>
-              {editingTask ? "Ubah detail task." : "Masukkan detail task baru."}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="tTitle">Judul Task</Label>
-                <Input
-                  id="tTitle"
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="tDue">Tenggat Waktu</Label>
-                <Input
-                  id="tDue"
-                  type="date"
-                  value={taskDueDate}
-                  onChange={(e) => setTaskDueDate(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Ditugaskan Kepada</Label>
-                <Select value={taskAssigned} onValueChange={setTaskAssigned}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Pilih anggota" />
-                  </SelectTrigger>
-                  <SelectContent className="w-full">
-                    <SelectItem value="none">Tidak ada</SelectItem>
-                    {members.map((m) => (
-                      <SelectItem key={m.user.id} value={m.user.id}>
-                        {m.user.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select value={taskStatus} onValueChange={setTaskStatus}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Pilih status" />
-                  </SelectTrigger>
-                  <SelectContent className="w-full">
-                    <SelectItem value="BELUM">Belum</SelectItem>
-                    <SelectItem value="SEDANG_BERJALAN">Sedang Dikerjakan</SelectItem>
-                    <SelectItem value="SELESAI">Selesai</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+      <BottomFormSheet
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        title={editingTask ? "Edit Task" : "Tambah Task"}
+        description={editingTask ? "Ubah detail task." : "Masukkan detail task baru."}
+        submitLabel="Simpan Task"
+        submitDisabled={!taskTitle.trim()}
+        onSubmit={saveTask}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="tTitle">Judul Task</Label>
+            <Input
+              id="tTitle"
+              value={taskTitle}
+              onChange={(e) => setTaskTitle(e.target.value)}
+              required
+            />
           </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveTask} disabled={!taskTitle.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan Task
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="tDue">Tenggat Waktu</Label>
+            <Input
+              id="tDue"
+              type="date"
+              value={taskDueDate}
+              onChange={(e) => setTaskDueDate(e.target.value)}
+            />
           </div>
-        </SheetContent>
-      </Sheet>
+          <div className="space-y-2">
+            <Label>Ditugaskan Kepada</Label>
+            <Select value={taskAssigned} onValueChange={setTaskAssigned}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih anggota" />
+              </SelectTrigger>
+              <SelectContent className="w-full">
+                <SelectItem value="none">Tidak ada</SelectItem>
+                {members.map((m) => (
+                  <SelectItem key={m.user.id} value={m.user.id}>
+                    {m.user.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Status</Label>
+            <Select value={taskStatus} onValueChange={setTaskStatus}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih status" />
+              </SelectTrigger>
+              <SelectContent className="w-full">
+                <SelectItem value="BELUM">Belum</SelectItem>
+                <SelectItem value="SEDANG_BERJALAN">Sedang Dikerjakan</SelectItem>
+                <SelectItem value="SELESAI">Selesai</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </BottomFormSheet>
     </div>
   );
 }

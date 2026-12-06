@@ -2,11 +2,13 @@
 
 import useSWR from "swr";
 import { fetcher } from "@/lib/utils";
+import { formatDateId } from "@/lib/format";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/wedding/page-skeleton";
+import { EmptyStateCard } from "@/components/wedding/empty-state-card";
 import { LogOut, Plus, ArrowRight, Calendar, Heart } from "lucide-react";
 
 interface Wedding {
@@ -66,34 +68,26 @@ export default function WeddingListPage() {
       </div>
 
       {weddings.length === 0 ? (
-        <Card className="rounded-3xl tactile-card">
-          <CardContent className="p-10 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#F4E7EC] text-primary mx-auto flex items-center justify-center">
-              <Heart className="w-6 h-6" />
-            </div>
-            <div className="space-y-1">
-              <h2 className="font-display text-xl font-bold">
-                Belum ada workspace wedding
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                Buat workspace pernikahan pertama Anda untuk mulai mencatat RAB,
-                vendor, dan checklist bersama pasangan.
-              </p>
-            </div>
+        <EmptyStateCard
+          className="rounded-3xl"
+          icon={<Heart className="w-6 h-6" />}
+          title="Belum ada workspace wedding"
+          description="Buat workspace pernikahan pertama Anda untuk mulai mencatat RAB, vendor, dan checklist bersama pasangan."
+          action={
             <Button asChild className="h-11 rounded-xl px-6">
               <Link href="/wedding/new">
                 <Plus className="w-4 h-4 mr-2" /> Buat Wedding Pertama
               </Link>
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {weddings.map((wedding) => {
             const countdownBadge = getDaysBadge(wedding.weddingDate);
             return (
               <Link key={wedding.id} href={`/wedding/${wedding.id}`}>
-                <Card className="rounded-2xl tactile-card hover:border-primary/50 transition-all cursor-pointer h-full">
+                <Card className="rounded-2xl tactile-card hover:border-primary/50 motion-safe:transition-all cursor-pointer h-full">
                   <CardHeader className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -103,11 +97,7 @@ export default function WeddingListPage() {
                         <p className="text-xs text-muted-foreground mt-1 inline-flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 shrink-0" />
                           {wedding.weddingDate
-                            ? new Date(wedding.weddingDate).toLocaleDateString("id-ID", {
-                                day: "numeric",
-                                month: "long",
-                                year: "numeric",
-                              })
+                            ? formatDateId(wedding.weddingDate, "medium")
                             : "Tanggal belum diatur"}
                         </p>
                       </div>

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { formatRupiah } from "@/lib/format";
 import { Progress } from "@/components/ui/progress";
 
 interface VendorCardProps {
@@ -14,13 +15,6 @@ interface VendorCardProps {
   footer?: React.ReactNode;
   className?: string;
 }
-
-const fmtIdr = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount);
 
 /**
  * Tactile vendor card matching the FigCraft VendorCard component,
@@ -94,14 +88,14 @@ export function VendorCard({
         <div className="rounded-xl bg-muted/55 border border-border/80 p-3 mb-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs tabular-nums">
             <span className="text-muted-foreground">
-              Terbayar <strong className="text-foreground">{fmtIdr(paidAmount)}</strong>
+              Terbayar <strong className="text-foreground">{formatRupiah(paidAmount)}</strong>
             </span>
             <span className="font-semibold text-primary">{pct}%</span>
           </div>
           <Progress value={pct} className="h-1.5 bg-muted" />
           <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-            <span>Kontrak {fmtIdr(contractAmount)}</span>
-            <span>Sisa {fmtIdr(remaining)}</span>
+            <span>Kontrak {formatRupiah(contractAmount)}</span>
+            <span>Sisa {formatRupiah(remaining)}</span>
           </div>
         </div>
       )}

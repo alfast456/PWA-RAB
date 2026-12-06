@@ -4,19 +4,12 @@ import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { fetcher } from "@/lib/utils";
+import { formatRupiah, formatDateId } from "@/lib/format";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -41,7 +34,9 @@ import { SectionHeading } from "@/components/wedding/section-heading";
 import { StickyActionBar } from "@/components/wedding/sticky-action-bar";
 import { VendorCard } from "@/components/wedding/vendor-card";
 import { PageSkeleton } from "@/components/wedding/page-skeleton";
-import { Plus, Pencil, Trash, CheckCircle, Save } from "lucide-react";
+import { BottomFormSheet } from "@/components/wedding/bottom-form-sheet";
+import { EmptyStateCard } from "@/components/wedding/empty-state-card";
+import { Plus, Pencil, Trash, CheckCircle, Store } from "lucide-react";
 
 interface Category {
   id: string;
@@ -65,16 +60,7 @@ interface Payment {
   status: string;
   paidAt?: string | null;
   vendorId: string;
-  vendorName?: string;
-  vendor?: { name: string };
 }
-
-const fmt = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(amount);
 
 export default function VendorsPage() {
   const params = useParams();
@@ -152,10 +138,7 @@ export default function VendorsPage() {
       );
       if (res.ok) {
         const updated = await res.json();
-        mutateVendors(
-          vendors.map((v) => (v.id === updated.id ? updated : v)),
-          false
-        );
+        mutateVendors(vendors.map((v) => (v.id === updated.id ? updated : v)), false);
         toast.success("Data vendor diperbarui");
       } else {
         toast.error("Gagal memperbarui vendor");
@@ -182,14 +165,8 @@ export default function VendorsPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutateVendors(
-        vendors.filter((v) => v.id !== id),
-        false
-      );
-      mutatePayments(
-        payments.filter((p) => p.vendorId !== id),
-        false
-      );
+      mutateVendors(vendors.filter((v) => v.id !== id), false);
+      mutatePayments(payments.filter((p) => p.vendorId !== id), false);
       toast.success("Vendor dihapus");
     } else {
       toast.error("Gagal menghapus vendor");
@@ -236,10 +213,7 @@ export default function VendorsPage() {
     });
     if (res.ok) {
       const updated = await res.json();
-      mutatePayments(
-        payments.map((p) => (p.id === id ? updated : p)),
-        false
-      );
+      mutatePayments(payments.map((p) => (p.id === id ? updated : p)), false);
       toast.success("Pembayaran ditandai lunas");
     } else {
       toast.error("Gagal memperbarui status pembayaran");
@@ -251,10 +225,7 @@ export default function VendorsPage() {
       method: "DELETE",
     });
     if (res.ok) {
-      mutatePayments(
-        payments.filter((p) => p.id !== id),
-        false
-      );
+      mutatePayments(payments.filter((p) => p.id !== id), false);
       toast.success("Pembayaran dihapus");
     } else {
       toast.error("Gagal menghapus pembayaran");
@@ -264,10 +235,11 @@ export default function VendorsPage() {
   const getStatusBadge = (p: Payment) => {
     if (p.status === "SUDAH_BAYAR") return <StatusBadge variant="lunas" />;
     if (!p.dueDate) return <StatusBadge variant="belum" label="Belum Bayar" />;
-    const due = new Date(p.dueDate);
-    const now = new Date();
-    if (due < now) return <StatusBadge variant="overdue" />;
-    return <StatusBadge variant="jatuh-tempo" />;
+    return new Date(p.dueDate) < new Date() ? (
+      <StatusBadge variant="overdue" />
+    ) : (
+      <StatusBadge variant="jatuh-tempo" />
+    );
   };
 
   const filteredVendors = vendors.filter((v) => {
@@ -319,145 +291,153 @@ export default function VendorsPage() {
       </Tabs>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {filteredVendors.length === 0 && (
-          <Card className="col-span-full rounded-2xl tactile-card">
-            <CardContent className="p-8 text-center text-sm text-muted-foreground">
-              {vendors.length === 0
-                ? "Belum ada vendor. Tambahkan vendor untuk memulai."
-                : "Tidak ada vendor pada filter ini."}
-            </CardContent>
-          </Card>
-        )}
-        {filteredVendors.map((v) => {
-          const vPayments = payments.filter((p) => p.vendorId === v.id);
-          const paidAmount = vPayments
-            .filter((p) => p.status === "SUDAH_BAYAR")
-            .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-
-          return (
-            <VendorCard
-              key={v.id}
-              category={v.category?.name || "Vendor"}
-              name={v.name}
-              location={v.contact}
-              contractAmount={v.totalContract ? Number(v.totalContract) : undefined}
-              paidAmount={paidAmount}
-              headerActions={
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => openEditVendor(v)}
-                    aria-label={`Edit ${v.name}`}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        aria-label={`Hapus ${v.name}`}
-                      >
-                        <Trash className="w-4 h-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Hapus Vendor</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Vendor &quot;{v.name}&quot; dan semua pembayarannya akan
-                          dihapus. Lanjutkan?
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Batal</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => deleteVendor(v.id)}>
-                          Hapus
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              }
-              footer={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full sm:w-auto rounded-xl h-10"
-                  onClick={() => openAddPayment(v.id)}
-                >
-                  <Plus className="w-4 h-4 mr-2" /> Tambah Pembayaran
+        {filteredVendors.length === 0 ? (
+          <EmptyStateCard
+            icon={<Store className="w-6 h-6" />}
+            title={vendors.length === 0 ? "Belum ada vendor" : "Belum ada vendor di filter ini"}
+            description={
+              vendors.length === 0
+                ? "Tambahkan vendor untuk mencatat nilai kontrak, DP, cicilan, dan tanggal jatuh tempo."
+                : "Coba pindah tab filter untuk melihat vendor lainnya."
+            }
+            action={
+              vendors.length === 0 ? (
+                <Button onClick={openAddVendor} className="h-11 rounded-xl">
+                  <Plus className="w-4 h-4 mr-2" /> Tambah Vendor Pertama
                 </Button>
-              }
-            >
-              <SectionHeading title="Pembayaran" className="text-base" />
-              <div className="space-y-1 flex-1">
-                {vPayments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    Belum ada jadwal pembayaran.
-                  </p>
-                ) : (
-                  vPayments.map((p) => (
-                    <LedgerRow
-                      key={p.id}
-                      label={p.type}
-                      sublabel={
-                        p.dueDate
-                          ? new Date(p.dueDate).toLocaleDateString("id-ID")
-                          : undefined
-                      }
-                      value={fmt(p.amount)}
+              ) : undefined
+            }
+          />
+        ) : (
+          filteredVendors.map((v) => {
+            const vPayments = payments.filter((p) => p.vendorId === v.id);
+            const paidAmount = vPayments
+              .filter((p) => p.status === "SUDAH_BAYAR")
+              .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+            return (
+              <VendorCard
+                key={v.id}
+                category={v.category?.name || "Vendor"}
+                name={v.name}
+                location={v.contact}
+                contractAmount={v.totalContract ? Number(v.totalContract) : undefined}
+                paidAmount={paidAmount}
+                headerActions={
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => openEditVendor(v)}
+                      aria-label={`Edit ${v.name}`}
                     >
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {getStatusBadge(p)}
-                        {p.status !== "SUDAH_BAYAR" && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 rounded-lg"
-                            onClick={() => markPaid(p.id)}
-                          >
-                            <CheckCircle className="w-3.5 h-3.5 mr-1" />
-                            <span>Lunas</span>
-                          </Button>
-                        )}
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          aria-label={`Hapus ${v.name}`}
+                        >
+                          <Trash className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Hapus Vendor</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Vendor &quot;{v.name}&quot; dan semua pembayarannya akan
+                            dihapus. Lanjutkan?
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Batal</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => deleteVendor(v.id)}>
+                            Hapus
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                }
+                footer={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full sm:w-auto rounded-xl h-10"
+                    onClick={() => openAddPayment(v.id)}
+                  >
+                    <Plus className="w-4 h-4 mr-2" /> Tambah Pembayaran
+                  </Button>
+                }
+              >
+                <SectionHeading title="Pembayaran" className="text-base" />
+                <div className="space-y-1 flex-1">
+                  {vPayments.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      Belum ada jadwal pembayaran.
+                    </p>
+                  ) : (
+                    vPayments.map((p) => (
+                      <LedgerRow
+                        key={p.id}
+                        label={p.type}
+                        sublabel={
+                          p.dueDate ? formatDateId(p.dueDate, "short") : undefined
+                        }
+                        value={formatRupiah(p.amount)}
+                      >
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          {getStatusBadge(p)}
+                          {p.status !== "SUDAH_BAYAR" && (
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              aria-label="Hapus pembayaran"
+                              variant="outline"
+                              size="sm"
+                              className="h-8 rounded-lg"
+                              onClick={() => markPaid(p.id)}
                             >
-                              <Trash className="w-4 h-4" />
+                              <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                              <span>Lunas</span>
                             </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Hapus Pembayaran</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Pembayaran ini akan dihapus. Lanjutkan?
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Batal</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => deletePayment(p.id)}>
-                                Hapus
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </LedgerRow>
-                  ))
-                )}
-              </div>
-            </VendorCard>
-          );
-        })}
+                          )}
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                aria-label="Hapus pembayaran"
+                              >
+                                <Trash className="w-4 h-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Hapus Pembayaran</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Pembayaran ini akan dihapus. Lanjutkan?
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Batal</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deletePayment(p.id)}>
+                                  Hapus
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </LedgerRow>
+                    ))
+                  )}
+                </div>
+              </VendorCard>
+            );
+          })
+        )}
       </div>
 
       <div className="md:hidden">
@@ -468,119 +448,105 @@ export default function VendorsPage() {
         </StickyActionBar>
       </div>
 
-      <Sheet open={vendorDialogOpen} onOpenChange={setVendorDialogOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>
-              {editingVendor ? "Edit Vendor" : "Tambah Vendor"}
-            </SheetTitle>
-            <SheetDescription>
-              {editingVendor ? "Ubah detail vendor." : "Masukkan data vendor baru."}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="vName">Nama Vendor</Label>
-                <Input
-                  id="vName"
-                  value={vendorName}
-                  onChange={(e) => setVendorName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Kategori RAB</Label>
-                <Select value={vendorCategoryId} onValueChange={setVendorCategoryId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Pilih kategori (opsional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Tanpa Kategori</SelectItem>
-                    {categories.map((cat) => (
-                      <SelectItem key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="vContact">Kontak / Lokasi</Label>
-                <Input
-                  id="vContact"
-                  value={vendorContact}
-                  onChange={(e) => setVendorContact(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="vContract">Total Kontrak (Rp)</Label>
-                <Input
-                  id="vContract"
-                  type="number"
-                  value={vendorContract}
-                  onChange={(e) => setVendorContract(e.target.value)}
-                />
-              </div>
-            </div>
+      <BottomFormSheet
+        open={vendorDialogOpen}
+        onOpenChange={setVendorDialogOpen}
+        title={editingVendor ? "Edit Vendor" : "Tambah Vendor"}
+        description={editingVendor ? "Ubah detail vendor." : "Masukkan data vendor baru."}
+        submitLabel="Simpan Vendor"
+        submitDisabled={!vendorName.trim()}
+        onSubmit={saveVendor}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="vName">Nama Vendor</Label>
+            <Input
+              id="vName"
+              value={vendorName}
+              onChange={(e) => setVendorName(e.target.value)}
+              required
+            />
           </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11 rounded-xl" onClick={saveVendor} disabled={!vendorName.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan Vendor
-            </Button>
+          <div className="space-y-2">
+            <Label>Kategori RAB</Label>
+            <Select value={vendorCategoryId} onValueChange={setVendorCategoryId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Pilih kategori (opsional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Tanpa Kategori</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        </SheetContent>
-      </Sheet>
+          <div className="space-y-2">
+            <Label htmlFor="vContact">Kontak / Lokasi</Label>
+            <Input
+              id="vContact"
+              value={vendorContact}
+              onChange={(e) => setVendorContact(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="vContract">Total Kontrak (Rp)</Label>
+            <Input
+              id="vContract"
+              type="number"
+              value={vendorContract}
+              onChange={(e) => setVendorContract(e.target.value)}
+            />
+          </div>
+        </div>
+      </BottomFormSheet>
 
-      <Sheet open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl flex flex-col p-0">
-          <SheetHeader className="p-6 pb-0">
-            <SheetTitle>Tambah Pembayaran</SheetTitle>
-            <SheetDescription>Masukkan jadwal pembayaran.</SheetDescription>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 p-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>Tipe</Label>
-                <Select value={paymentType} onValueChange={setPaymentType}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Pilih tipe" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DP">DP</SelectItem>
-                    <SelectItem value="CICILAN">Cicilan</SelectItem>
-                    <SelectItem value="PELUNASAN">Pelunasan</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="pAmount">Jumlah (Rp)</Label>
-                <Input
-                  id="pAmount"
-                  type="number"
-                  value={paymentAmount}
-                  onChange={(e) => setPaymentAmount(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="pDue">Jatuh Tempo (Opsional)</Label>
-                <Input
-                  id="pDue"
-                  type="date"
-                  value={paymentDueDate}
-                  onChange={(e) => setPaymentDueDate(e.target.value)}
-                />
-              </div>
-            </div>
+      <BottomFormSheet
+        open={paymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+        title="Tambah Pembayaran"
+        description="Masukkan jadwal pembayaran."
+        submitLabel="Simpan Pembayaran"
+        submitDisabled={!paymentAmount.trim()}
+        onSubmit={savePayment}
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Tipe</Label>
+            <Select value={paymentType} onValueChange={setPaymentType}>
+              <SelectTrigger>
+                <SelectValue placeholder="Pilih tipe" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="DP">DP</SelectItem>
+                <SelectItem value="CICILAN">Cicilan</SelectItem>
+                <SelectItem value="PELUNASAN">Pelunasan</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <div className="sticky bottom-0 bg-card border-t border-border p-4 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
-            <Button size="lg" className="w-full h-11 rounded-xl" onClick={savePayment} disabled={!paymentAmount.trim()}>
-              <Save className="mr-2 h-4 w-4" /> Simpan Pembayaran
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="pAmount">Jumlah (Rp)</Label>
+            <Input
+              id="pAmount"
+              type="number"
+              value={paymentAmount}
+              onChange={(e) => setPaymentAmount(e.target.value)}
+              required
+            />
           </div>
-        </SheetContent>
-      </Sheet>
+          <div className="space-y-2">
+            <Label htmlFor="pDue">Jatuh Tempo (Opsional)</Label>
+            <Input
+              id="pDue"
+              type="date"
+              value={paymentDueDate}
+              onChange={(e) => setPaymentDueDate(e.target.value)}
+            />
+          </div>
+        </div>
+      </BottomFormSheet>
     </div>
   );
 }
