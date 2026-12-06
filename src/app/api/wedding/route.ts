@@ -22,6 +22,16 @@ export async function GET() {
           },
         },
       },
+      include: {
+        _count: {
+          select: {
+            categories: true,
+            vendors: true,
+            tasks: true,
+            members: true,
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
 
