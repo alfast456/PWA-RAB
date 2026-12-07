@@ -12,6 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
   AlertDialog,
   AlertDialogTrigger,
   AlertDialogContent,
@@ -98,6 +105,8 @@ export default function RabPage() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "AMAN" | "OVER">("ALL");
   const [seedingTemplates, setSeedingTemplates] = useState(false);
   const [creatingSingleCat, setCreatingSingleCat] = useState<string | null>(null);
+  const [isSavingCat, setIsSavingCat] = useState(false);
+  const [isSavingItem, setIsSavingItem] = useState(false);
 
   const [catDialogOpen, setCatDialogOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
@@ -147,6 +156,7 @@ export default function RabPage() {
       value: totals.actual > 0 ? totals.actual : totals.budget,
     };
   });
+  const hasActualItemSpend = items.some((i) => toSafeNumber(i.actualAmount) > 0);
 
   const overCount = categories.filter((cat) => {
     const t = getCategoryTotal(cat.id);
@@ -180,6 +190,7 @@ export default function RabPage() {
       if (res.ok) {
         const created = await res.json();
         mutateCat([...categories, created], false);
+        void mutateSummary();
         toast.success(`Kategori "${name}" ditambahkan`);
       } else {
         toast.error("Gagal menambahkan kategori");
@@ -203,6 +214,7 @@ export default function RabPage() {
       }
       if (created.length > 0) {
         mutateCat([...categories, ...created], false);
+        void mutateSummary();
         toast.success(`${created.length} kategori awal berhasil ditambahkan`);
       } else {
         toast.error("Gagal membuat template kategori");
@@ -225,37 +237,45 @@ export default function RabPage() {
   };
 
   const saveCategory = async () => {
-    if (editingCat) {
-      const res = await fetch(
-        `/api/wedding/${weddingId}/categories/${editingCat.id}`,
-        {
-          method: "PATCH",
+    setIsSavingCat(true);
+    try {
+      if (editingCat) {
+        const res = await fetch(
+          `/api/wedding/${weddingId}/categories/${editingCat.id}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: catName }),
+          }
+        );
+        if (res.ok) {
+          const updated = await res.json();
+          mutateCat(categories.map((c) => (c.id === updated.id ? updated : c)), false);
+          void mutateSummary();
+          toast.success("Kategori diperbarui");
+          setCatDialogOpen(false);
+        } else {
+          toast.error("Gagal memperbarui kategori");
+        }
+      } else {
+        const res = await fetch(`/api/wedding/${weddingId}/categories`, {
+          method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: catName }),
+        });
+        if (res.ok) {
+          const created = await res.json();
+          mutateCat([...categories, created], false);
+          void mutateSummary();
+          toast.success("Kategori ditambahkan");
+          setCatDialogOpen(false);
+        } else {
+          toast.error("Gagal menambah kategori");
         }
-      );
-      if (res.ok) {
-        const updated = await res.json();
-        mutateCat(categories.map((c) => (c.id === updated.id ? updated : c)), false);
-        toast.success("Kategori diperbarui");
-      } else {
-        toast.error("Gagal memperbarui kategori");
       }
-    } else {
-      const res = await fetch(`/api/wedding/${weddingId}/categories`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: catName }),
-      });
-      if (res.ok) {
-        const created = await res.json();
-        mutateCat([...categories, created], false);
-        toast.success("Kategori ditambahkan");
-      } else {
-        toast.error("Gagal menambah kategori");
-      }
+    } finally {
+      setIsSavingCat(false);
     }
-    setCatDialogOpen(false);
   };
 
   const deleteCategory = async (catId: string) => {
@@ -265,6 +285,7 @@ export default function RabPage() {
     if (res.ok) {
       mutateCat(categories.filter((c) => c.id !== catId), false);
       mutateItem(items.filter((i) => i.categoryId !== catId), false);
+      void mutateSummary();
       toast.success("Kategori dihapus");
     } else {
       toast.error("Gagal menghapus kategori");
@@ -292,44 +313,52 @@ export default function RabPage() {
   };
 
   const saveItem = async () => {
-    const payload = {
-      categoryId: itemCategoryId,
-      name: itemName,
-      budgetAmount: parseFloat(itemBudget) || 0,
-      actualAmount: parseFloat(itemActual) || 0,
-      notes: itemNotes || undefined,
-    };
-    if (editingItem) {
-      const res = await fetch(
-        `/api/wedding/${weddingId}/budget-items/${editingItem.id}`,
-        {
-          method: "PATCH",
+    setIsSavingItem(true);
+    try {
+      const payload = {
+        categoryId: itemCategoryId,
+        name: itemName,
+        budgetAmount: Math.max(0, parseFloat(itemBudget) || 0),
+        actualAmount: Math.max(0, parseFloat(itemActual) || 0),
+        notes: itemNotes || undefined,
+      };
+      if (editingItem) {
+        const res = await fetch(
+          `/api/wedding/${weddingId}/budget-items/${editingItem.id}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }
+        );
+        if (res.ok) {
+          const updated = await res.json();
+          mutateItem(items.map((i) => (i.id === updated.id ? updated : i)), false);
+          void mutateSummary();
+          toast.success("Item RAB diperbarui");
+          setItemDialogOpen(false);
+        } else {
+          toast.error("Gagal memperbarui item RAB");
+        }
+      } else {
+        const res = await fetch(`/api/wedding/${weddingId}/budget-items`, {
+          method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const created = await res.json();
+          mutateItem([...items, created], false);
+          void mutateSummary();
+          toast.success("Item RAB ditambahkan");
+          setItemDialogOpen(false);
+        } else {
+          toast.error("Gagal menambah item RAB");
         }
-      );
-      if (res.ok) {
-        const updated = await res.json();
-        mutateItem(items.map((i) => (i.id === updated.id ? updated : i)), false);
-        toast.success("Item RAB diperbarui");
-      } else {
-        toast.error("Gagal memperbarui item RAB");
       }
-    } else {
-      const res = await fetch(`/api/wedding/${weddingId}/budget-items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const created = await res.json();
-        mutateItem([...items, created], false);
-        toast.success("Item RAB ditambahkan");
-      } else {
-        toast.error("Gagal menambah item RAB");
-      }
+    } finally {
+      setIsSavingItem(false);
     }
-    setItemDialogOpen(false);
   };
 
   const deleteItem = async (itemId: string) => {
@@ -339,6 +368,7 @@ export default function RabPage() {
     );
     if (res.ok) {
       mutateItem(items.filter((i) => i.id !== itemId), false);
+      void mutateSummary();
       toast.success("Item RAB dihapus");
     } else {
       toast.error("Gagal menghapus item RAB");
@@ -357,56 +387,29 @@ export default function RabPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-5 md:py-6 space-y-5">
-      {/* Header Row matching FigCraft S4 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display font-semibold text-xl sm:text-2xl text-foreground">
+      {/* Desktop Header Row (mobile title already rendered by WeddingMobileHeader) */}
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display font-semibold text-2xl text-foreground">
           Anggaran RAB
         </h1>
 
         <div className="flex items-center gap-2 print:hidden ml-auto">
-          <div className="hidden sm:flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={handleExportCsv}
-              disabled={categories.length === 0 && items.length === 0}
-              className="h-11 rounded-xl bg-card"
-            >
-              <Download className="w-4 h-4 mr-2" aria-hidden="true" /> Export CSV
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => window.print()}
-              className="h-11 rounded-xl bg-card"
-            >
-              <Printer className="w-4 h-4 mr-2" aria-hidden="true" /> PDF
-            </Button>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="sm:hidden h-11 w-11 rounded-xl bg-card"
-                aria-label="Menu export RAB"
-              >
-                <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={handleExportCsv}
-                disabled={categories.length === 0 && items.length === 0}
-              >
-                <Download className="w-4 h-4 mr-2" aria-hidden="true" /> Export CSV (Excel)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => window.print()}>
-                <Printer className="w-4 h-4 mr-2" aria-hidden="true" /> Cetak / PDF
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button onClick={openAddCategory} className="hidden md:flex h-11 rounded-xl">
+          <Button
+            variant="outline"
+            onClick={handleExportCsv}
+            disabled={categories.length === 0 && items.length === 0}
+            className="h-11 rounded-xl bg-card"
+          >
+            <Download className="w-4 h-4 mr-2" aria-hidden="true" /> Export CSV
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => window.print()}
+            className="h-11 rounded-xl bg-card"
+          >
+            <Printer className="w-4 h-4 mr-2" aria-hidden="true" /> PDF
+          </Button>
+          <Button onClick={openAddCategory} className="h-11 rounded-xl">
             <Plus className="w-4 h-4 mr-2" aria-hidden="true" /> Tambah Kategori
           </Button>
         </div>
@@ -436,20 +439,46 @@ export default function RabPage() {
         </Card>
       )}
 
-      {/* Search & Filter Strip (FigCraft S4) */}
+      {/* Search & Export Toolbar + Filter Strip (FigCraft S4) */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 print:hidden">
-        <div className="relative flex-1 min-w-0">
-          <Search
-            className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kategori atau item"
-            className="pl-9 h-11 rounded-xl bg-card"
-            aria-label="Cari kategori atau item RAB"
-          />
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari kategori atau item"
+              className="pl-9 h-11 rounded-xl bg-card"
+              aria-label="Cari kategori atau item RAB"
+            />
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="md:hidden h-11 w-11 rounded-xl bg-card shrink-0"
+                aria-label="Menu export RAB"
+              >
+                <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={handleExportCsv}
+                disabled={categories.length === 0 && items.length === 0}
+              >
+                <Download className="w-4 h-4 mr-2" aria-hidden="true" /> Export CSV (Excel)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.print()}>
+                <Printer className="w-4 h-4 mr-2" aria-hidden="true" /> Cetak / PDF
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <div
           className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0"
@@ -540,18 +569,24 @@ export default function RabPage() {
 
         <Card className="rounded-2xl tactile-card min-w-0">
           <CardHeader className="pb-2 flex-row items-baseline justify-between space-y-0">
-            <CardTitle className="font-display text-lg">Alokasi Terpakai</CardTitle>
+            <CardTitle className="font-display text-lg">Alokasi Kategori</CardTitle>
             <span className="text-[11px] text-muted-foreground">
               {donutSegments.length > 0
-                ? `Top ${Math.min(6, donutSegments.length)} kategori`
+                ? hasActualItemSpend
+                  ? `Top ${Math.min(6, donutSegments.length)} (realisasi)`
+                  : `Top ${Math.min(6, donutSegments.length)} (rencana)`
                 : "Ringkasan"}
             </span>
           </CardHeader>
           <CardContent className="p-4 sm:p-6 pt-2">
             <BudgetDonut
               segments={donutSegments}
-              centerTitle="Terpakai"
-              centerValue={formatCompactRupiah(totalActual)}
+              centerTitle={totalActual > 0 ? "Terpakai" : "Rencana RAB"}
+              centerValue={
+                totalActual > 0
+                  ? formatCompactRupiah(totalActual)
+                  : formatCompactRupiah(totalBudget)
+              }
             />
           </CardContent>
         </Card>
@@ -826,6 +861,7 @@ export default function RabPage() {
         description={editingCat ? "Ubah nama kategori." : "Masukkan nama kategori baru."}
         submitLabel="Simpan Kategori"
         submitDisabled={!catName.trim()}
+        isSubmitting={isSavingCat}
         onSubmit={saveCategory}
       >
         <div className="space-y-2">
@@ -848,10 +884,28 @@ export default function RabPage() {
           editingItem ? "Ubah detail budget item." : "Masukkan detail budget item baru."
         }
         submitLabel="Simpan Item"
-        submitDisabled={!itemName.trim()}
+        submitDisabled={!itemName.trim() || !itemCategoryId}
+        isSubmitting={isSavingItem}
         onSubmit={saveItem}
       >
         <div className="space-y-4">
+          {categories.length > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="itemCategory">Kategori</Label>
+              <Select value={itemCategoryId} onValueChange={setItemCategoryId}>
+                <SelectTrigger id="itemCategory" className="h-11 rounded-xl bg-background">
+                  <SelectValue placeholder="Pilih kategori" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="itemName">Nama Item</Label>
             <Input
@@ -868,6 +922,7 @@ export default function RabPage() {
               <Input
                 id="itemBudget"
                 type="number"
+                min={0}
                 value={itemBudget}
                 onChange={(e) => setItemBudget(e.target.value)}
                 placeholder="0"
@@ -878,6 +933,7 @@ export default function RabPage() {
               <Input
                 id="itemActual"
                 type="number"
+                min={0}
                 value={itemActual}
                 onChange={(e) => setItemActual(e.target.value)}
                 placeholder="0"

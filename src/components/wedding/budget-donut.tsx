@@ -88,7 +88,7 @@ export function BudgetDonut({
       </div>
 
       <div className="relative w-32 h-32 sm:w-36 sm:h-36 shrink-0 flex items-center justify-center">
-        <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90">
+        <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90" aria-hidden="true">
           <circle
             cx="70"
             cy="70"

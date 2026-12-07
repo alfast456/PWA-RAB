@@ -33,12 +33,25 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { name, budgetAmount, actualAmount, notes } = body;
+    const { name, categoryId, budgetAmount, actualAmount, notes } = body;
+
+    if (categoryId !== undefined && categoryId !== item.categoryId) {
+      const targetCat = await prisma.category.findFirst({
+        where: { id: categoryId, weddingId: id },
+      });
+      if (!targetCat) {
+        return NextResponse.json(
+          { error: { code: "NOT_FOUND", message: "Kategori tujuan tidak ditemukan" } },
+          { status: 404 }
+        );
+      }
+    }
 
     const updated = await prisma.budgetItem.update({
       where: { id: itemId },
       data: {
         ...(name !== undefined && { name }),
+        ...(categoryId !== undefined && { categoryId }),
         ...(budgetAmount !== undefined && { budgetAmount }),
         ...(actualAmount !== undefined && { actualAmount }),
         ...(notes !== undefined && { notes }),

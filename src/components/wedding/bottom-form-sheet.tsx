@@ -18,6 +18,7 @@ interface BottomFormSheetProps {
   description: string;
   submitLabel?: string;
   submitDisabled?: boolean;
+  isSubmitting?: boolean;
   onSubmit: () => void | Promise<void>;
   children: React.ReactNode;
 }
@@ -33,9 +34,17 @@ export function BottomFormSheet({
   description,
   submitLabel = "Simpan",
   submitDisabled = false,
+  isSubmitting = false,
   onSubmit,
   children,
 }: BottomFormSheetProps) {
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!submitDisabled && !isSubmitting) {
+      void onSubmit();
+    }
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -50,17 +59,20 @@ export function BottomFormSheet({
           <SheetTitle className="font-display text-xl">{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
-        <div className="overflow-y-auto flex-1 p-6">{children}</div>
-        <div className="sticky bottom-0 bg-card border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(54,46,49,0.06)]">
-          <Button
-            size="lg"
-            className="w-full h-11 rounded-xl"
-            onClick={onSubmit}
-            disabled={submitDisabled}
-          >
-            <Save className="mr-2 h-4 w-4" /> {submitLabel}
-          </Button>
-        </div>
+        <form onSubmit={handleFormSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="overflow-y-auto flex-1 p-6">{children}</div>
+          <div className="sticky bottom-0 bg-card border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(54,46,49,0.06)]">
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full h-11 rounded-xl"
+              disabled={submitDisabled || isSubmitting}
+            >
+              <Save className="mr-2 h-4 w-4" aria-hidden="true" />
+              {isSubmitting ? "Menyimpan..." : submitLabel}
+            </Button>
+          </div>
+        </form>
       </SheetContent>
     </Sheet>
   );
