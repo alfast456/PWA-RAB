@@ -206,7 +206,7 @@ export default function WeddingDashboardPage() {
             <button
               type="button"
               onClick={openEditWedding}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 px-3.5 py-2.5 text-xs font-medium text-white motion-safe:transition-colors cursor-pointer"
+              className="min-h-11 inline-flex items-center gap-1.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/50 px-4 py-2.5 text-xs font-medium text-white motion-safe:transition-colors cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" />
               {countdown ? "Edit Info" : "Atur Tanggal"}
@@ -219,7 +219,7 @@ export default function WeddingDashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <Card className="rounded-2xl tactile-card">
           <CardContent className="p-4 sm:p-5 space-y-2">
-            <div className="w-8 h-8 rounded-full bg-[#E9F0E6] text-[#526C49] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#E9F0E6] text-[#455C3D] flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <p className="text-xs font-semibold text-foreground">Tugas Selesai</p>
@@ -252,7 +252,7 @@ export default function WeddingDashboardPage() {
 
         <Card className="rounded-2xl tactile-card">
           <CardContent className="p-4 sm:p-5 space-y-2">
-            <div className="w-8 h-8 rounded-full bg-[#FAF0DF] text-[#9A6F22] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#FAF0DF] text-[#855B17] flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
             <p className="text-xs font-semibold text-foreground">Terpakai</p>

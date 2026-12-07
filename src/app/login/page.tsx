@@ -58,7 +58,7 @@ function LoginForm() {
         </CardHeader>
         <CardContent className="space-y-4">
           {justRegistered && !error && (
-            <div className="flex items-center gap-2 rounded-xl bg-[#E9F0E6] border border-[#93A587]/40 px-3.5 py-2.5 text-xs font-medium text-[#526C49]">
+            <div className="flex items-center gap-2 rounded-xl bg-[#E9F0E6] border border-[#6F8B65] px-3.5 py-2.5 text-xs font-medium text-[#455C3D]">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>Akun berhasil dibuat! Silakan masuk untuk melanjutkan.</span>
             </div>

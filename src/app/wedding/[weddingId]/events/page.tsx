@@ -52,15 +52,15 @@ const STATUS_BADGE: Record<
 > = {
   COMPLETED: {
     label: "Selesai",
-    className: "bg-[#E9F0E6] text-[#526C49] border border-[#93A587]/40",
+    className: "bg-[#E9F0E6] text-[#455C3D] border border-[#6F8B65]",
   },
   UPCOMING: {
     label: "Mendatang",
-    className: "bg-[#F4E7EC] text-primary border border-primary/30",
+    className: "bg-[#F4E7EC] text-primary border border-primary",
   },
   PLANNING: {
     label: "Persiapan",
-    className: "bg-[#FAF0DF] text-[#8F651D] border border-[#C79A4B]/30",
+    className: "bg-[#FAF0DF] text-[#855B17] border border-[#855B17]",
   },
 };
 
@@ -188,10 +188,10 @@ export default function EventsPage() {
               key={cat}
               type="button"
               onClick={() => setFilter(cat)}
-              className={`px-4 py-2 rounded-full text-xs font-medium motion-safe:transition-colors shrink-0 cursor-pointer ${
+              className={`min-h-11 px-4 py-2 rounded-full text-xs font-medium motion-safe:transition-colors shrink-0 cursor-pointer ${
                 active
                   ? "bg-primary text-primary-foreground"
-                  : "bg-card text-muted-foreground border border-border hover:text-foreground"
+                  : "bg-card text-foreground border border-input hover:bg-muted/50"
               }`}
             >
               {cat}
@@ -291,7 +291,7 @@ export default function EventsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-11 w-11"
                       onClick={() => openEdit(ev)}
                       aria-label={`Edit ${ev.title}`}
                     >
@@ -302,7 +302,7 @@ export default function EventsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          className="h-11 w-11 text-muted-foreground hover:text-destructive"
                           aria-label={`Hapus ${ev.title}`}
                         >
                           <Trash className="w-4 h-4" />
@@ -361,9 +361,9 @@ export default function EventsPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Kategori</Label>
+              <Label htmlFor="evCategory">Kategori</Label>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger>
+                <SelectTrigger id="evCategory">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -376,12 +376,12 @@ export default function EventsPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label htmlFor="evStatus">Status</Label>
               <Select
                 value={status}
                 onValueChange={(v) => setStatus(v as WeddingEvent["status"])}
               >
-                <SelectTrigger>
+                <SelectTrigger id="evStatus">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

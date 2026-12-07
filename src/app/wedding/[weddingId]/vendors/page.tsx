@@ -271,19 +271,19 @@ export default function VendorsPage() {
         <TabsList className="bg-transparent p-0 gap-2 border-b border-border w-full justify-start rounded-none h-auto pb-2">
           <TabsTrigger
             value="SEMUA"
-            className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
+            className="min-h-11 rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white data-[state=active]:border-[#2A2729] bg-card border border-input"
           >
             Semua ({vendors.length})
           </TabsTrigger>
           <TabsTrigger
             value="AKTIF"
-            className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
+            className="min-h-11 rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white data-[state=active]:border-[#2A2729] bg-card border border-input"
           >
             Aktif
           </TabsTrigger>
           <TabsTrigger
             value="LUNAS"
-            className="rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white bg-card border border-border"
+            className="min-h-11 rounded-xl px-4 py-2 text-xs font-medium data-[state=active]:bg-[#2A2729] data-[state=active]:text-white data-[state=active]:border-[#2A2729] bg-card border border-input"
           >
             Lunas
           </TabsTrigger>
@@ -328,7 +328,7 @@ export default function VendorsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-11 w-11"
                       onClick={() => openEditVendor(v)}
                       aria-label={`Edit ${v.name}`}
                     >
@@ -339,7 +339,7 @@ export default function VendorsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          className="h-11 w-11 text-muted-foreground hover:text-destructive"
                           aria-label={`Hapus ${v.name}`}
                         >
                           <Trash className="w-4 h-4" />
@@ -367,7 +367,7 @@ export default function VendorsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full sm:w-auto rounded-xl h-10"
+                    className="w-full sm:w-auto rounded-xl min-h-11"
                     onClick={() => openAddPayment(v.id)}
                   >
                     <Plus className="w-4 h-4 mr-2" /> Tambah Pembayaran
@@ -396,7 +396,7 @@ export default function VendorsPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-8 rounded-lg"
+                              className="min-h-11 rounded-lg"
                               onClick={() => markPaid(p.id)}
                             >
                               <CheckCircle className="w-3.5 h-3.5 mr-1" />
@@ -408,7 +408,7 @@ export default function VendorsPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8"
+                                className="h-11 w-11"
                                 aria-label="Hapus pembayaran"
                               >
                                 <Trash className="w-4 h-4" />
@@ -468,9 +468,9 @@ export default function VendorsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label>Kategori RAB</Label>
+            <Label htmlFor="vCategory">Kategori RAB</Label>
             <Select value={vendorCategoryId} onValueChange={setVendorCategoryId}>
-              <SelectTrigger>
+              <SelectTrigger id="vCategory">
                 <SelectValue placeholder="Pilih kategori (opsional)" />
               </SelectTrigger>
               <SelectContent>
@@ -514,9 +514,9 @@ export default function VendorsPage() {
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>Tipe</Label>
+            <Label htmlFor="pType">Tipe</Label>
             <Select value={paymentType} onValueChange={setPaymentType}>
-              <SelectTrigger>
+              <SelectTrigger id="pType">
                 <SelectValue placeholder="Pilih tipe" />
               </SelectTrigger>
               <SelectContent>

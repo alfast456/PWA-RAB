@@ -26,14 +26,14 @@ const FEATURES = [
     desc: "Catat kontrak vendor, cicilan, hingga pelunasan agar tidak ada tagihan yang terlewat.",
     icon: CalendarClock,
     bg: "bg-[#FAF0DF]",
-    fg: "text-[#8F651D]",
+    fg: "text-[#855B17]",
   },
   {
     title: "Kolaborasi Berdua",
     desc: "Satu workspace terisolasi untuk pasangan calon pengantin dengan checklist dan jadwal acara.",
     icon: Users,
     bg: "bg-[#E9F0E6]",
-    fg: "text-[#526C49]",
+    fg: "text-[#455C3D]",
   },
   {
     title: "Installable & Offline PWA",
@@ -87,10 +87,10 @@ export default async function Home() {
         </Link>
 
         <div className="flex items-center gap-2.5">
-          <Button variant="ghost" asChild className="h-10 rounded-xl px-4">
+          <Button variant="ghost" asChild className="h-11 rounded-xl px-4">
             <Link href="/login">Masuk</Link>
           </Button>
-          <Button asChild className="h-10 rounded-xl px-5">
+          <Button asChild className="h-11 rounded-xl px-5">
             <Link href="/register">Daftar Gratis</Link>
           </Button>
         </div>

@@ -4,13 +4,13 @@ import { Badge } from "@/components/ui/badge";
 type StatusVariant = "aman" | "over" | "lunas" | "jatuh-tempo" | "overdue" | "belum" | "sedang";
 
 const variantStyles: Record<StatusVariant, string> = {
-  aman: "bg-[#E9F0E6] text-[#455C3D] border-[#93A587]/50",
-  over: "bg-[#FCECE9] text-[#9F382E] border-[#C96B61]/45",
-  lunas: "bg-[#E9F0E6] text-[#455C3D] border-[#93A587]/50",
-  "jatuh-tempo": "bg-[#FAF0DF] text-[#855B17] border-[#C79A4B]/45",
-  overdue: "bg-[#FCECE9] text-[#9F382E] border-[#C96B61]/45",
-  belum: "bg-[#F7EFF1] text-[#66585C] border-border",
-  sedang: "bg-[#FAF0DF] text-[#855B17] border-[#C79A4B]/45",
+  aman: "bg-[#E9F0E6] text-[#455C3D] border-[#6F8B65]",
+  over: "bg-[#FCECE9] text-[#9F382E] border-[#9F382E]",
+  lunas: "bg-[#E9F0E6] text-[#455C3D] border-[#6F8B65]",
+  "jatuh-tempo": "bg-[#FAF0DF] text-[#855B17] border-[#855B17]",
+  overdue: "bg-[#FCECE9] text-[#9F382E] border-[#9F382E]",
+  belum: "bg-[#F7EFF1] text-[#66585C] border-input",
+  sedang: "bg-[#FAF0DF] text-[#855B17] border-[#855B17]",
 };
 
 const variantLabels: Record<StatusVariant, string> = {

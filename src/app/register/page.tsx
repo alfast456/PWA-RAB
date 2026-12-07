@@ -91,7 +91,7 @@ export default function RegisterPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Budi Santoso"
+                placeholder="Nama lengkap Anda"
                 className="h-11 rounded-xl bg-background"
                 required
               />
@@ -103,7 +103,7 @@ export default function RegisterPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="budi@email.com"
+                placeholder="nama@email.com"
                 className="h-11 rounded-xl bg-background"
                 required
               />

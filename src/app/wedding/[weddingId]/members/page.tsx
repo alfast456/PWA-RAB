@@ -7,6 +7,7 @@ import { Users, UserPlus } from "lucide-react";
 import { fetcher } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { EmptyStateCard } from "@/components/wedding/empty-state-card";
@@ -96,23 +97,27 @@ export default function MembersPage({ params }: { params: Promise<{ weddingId: s
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-2.5">
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="partner@email.com"
-              className="flex-1 h-11 rounded-xl"
-              disabled={isInviting}
-              required
-            />
-            <Button
-              type="submit"
-              disabled={isInviting}
-              className="h-11 rounded-xl px-6 motion-safe:transition-transform active:scale-[0.98]"
-            >
-              {isInviting ? "Mengundang..." : "Undang"}
-            </Button>
+          <form onSubmit={handleInvite} className="space-y-2">
+            <Label htmlFor="inviteEmail">Email Partner</Label>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Input
+                id="inviteEmail"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="partner@email.com"
+                className="flex-1 h-11 rounded-xl"
+                disabled={isInviting}
+                required
+              />
+              <Button
+                type="submit"
+                disabled={isInviting}
+                className="h-11 rounded-xl px-6 motion-safe:transition-transform active:scale-[0.98]"
+              >
+                {isInviting ? "Mengundang..." : "Undang"}
+              </Button>
+            </div>
           </form>
           {error && (
             <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-3 py-2 text-destructive text-xs">

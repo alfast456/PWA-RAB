@@ -244,7 +244,11 @@ export default function ChecklistPage() {
       </Card>
 
       <form onSubmit={handleQuickAdd} className="flex gap-2">
+        <label htmlFor="quickTaskTitle" className="sr-only">
+          Tambah cepat tugas
+        </label>
         <Input
+          id="quickTaskTitle"
           value={quickTitle}
           onChange={(e) => setQuickTitle(e.target.value)}
           placeholder="Tambah cepat tugas (mis. Fitting kebaya)..."
@@ -272,7 +276,7 @@ export default function ChecklistPage() {
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="rounded-xl px-4 py-2 text-xs font-medium bg-card border border-border text-muted-foreground data-[state=active]:bg-[#2A2729] data-[state=active]:text-white data-[state=active]:border-[#2A2729] shadow-none shrink-0"
+              className="min-h-11 rounded-xl px-4 py-2 text-xs font-medium bg-card border border-input text-foreground data-[state=active]:bg-[#2A2729] data-[state=active]:text-white data-[state=active]:border-[#2A2729] shadow-none shrink-0"
             >
               {tab.label}
             </TabsTrigger>
@@ -336,7 +340,7 @@ export default function ChecklistPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-primary"
+                    className="h-11 w-11 text-muted-foreground hover:text-primary"
                     onClick={() => openEditTask(t)}
                     aria-label={`Edit ${t.title}`}
                   >
@@ -347,7 +351,7 @@ export default function ChecklistPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        className="h-11 w-11 text-muted-foreground hover:text-destructive"
                         aria-label={`Hapus ${t.title}`}
                       >
                         <Trash className="w-4 h-4" />
@@ -412,9 +416,9 @@ export default function ChecklistPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label>Ditugaskan Kepada</Label>
+            <Label htmlFor="tAssigned">Ditugaskan Kepada</Label>
             <Select value={taskAssigned} onValueChange={setTaskAssigned}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="tAssigned" className="w-full">
                 <SelectValue placeholder="Pilih anggota" />
               </SelectTrigger>
               <SelectContent className="w-full">
@@ -428,9 +432,9 @@ export default function ChecklistPage() {
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Status</Label>
+            <Label htmlFor="tStatus">Status</Label>
             <Select value={taskStatus} onValueChange={setTaskStatus}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="tStatus" className="w-full">
                 <SelectValue placeholder="Pilih status" />
               </SelectTrigger>
               <SelectContent className="w-full">

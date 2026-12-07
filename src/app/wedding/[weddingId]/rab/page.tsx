@@ -443,11 +443,15 @@ export default function RabPage() {
       <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 print:hidden">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           <div className="relative flex-1 min-w-0">
+            <label htmlFor="rabSearch" className="sr-only">
+              Cari kategori atau item RAB
+            </label>
             <Search
               className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <Input
+              id="rabSearch"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kategori atau item"
@@ -500,7 +504,7 @@ export default function RabPage() {
                 className={`min-h-11 px-4 rounded-full text-xs font-medium shrink-0 motion-safe:transition-colors ${
                   active
                     ? "bg-primary text-primary-foreground"
-                    : "bg-[#F7EFF1] text-foreground border border-border hover:bg-card"
+                    : "bg-[#F7EFF1] text-foreground border border-input hover:bg-card"
                 }`}
               >
                 {tab.label}
@@ -637,7 +641,7 @@ export default function RabPage() {
                     type="button"
                     disabled={seedingTemplates || creatingSingleCat === tpl}
                     onClick={() => createSingleStarterCategory(tpl)}
-                    className="min-h-11 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7EFF1] hover:bg-primary/10 border border-border text-xs font-semibold text-foreground motion-safe:transition-colors disabled:opacity-50"
+                    className="min-h-11 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7EFF1] hover:bg-primary/10 border border-input text-xs font-semibold text-foreground motion-safe:transition-colors disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                     {creatingSingleCat === tpl ? `Menambah ${tpl}...` : tpl}
@@ -719,7 +723,7 @@ export default function RabPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-11 w-11 sm:h-9 sm:w-9"
+                                className="h-11 w-11"
                                 onClick={() => openEditItem(item)}
                                 aria-label={`Edit ${item.name}`}
                               >
@@ -730,7 +734,7 @@ export default function RabPage() {
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-11 w-11 sm:h-9 sm:w-9 text-muted-foreground hover:text-destructive"
+                                    className="h-11 w-11 text-muted-foreground hover:text-destructive"
                                     aria-label={`Hapus ${item.name}`}
                                   >
                                     <Trash className="w-3.5 h-3.5" aria-hidden="true" />
@@ -774,7 +778,7 @@ export default function RabPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-11 sm:h-9 px-3 text-xs text-muted-foreground hover:text-foreground"
+                          className="min-h-11 px-3 text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => openEditCategory(cat)}
                         >
                           <Pencil className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> Edit
@@ -784,7 +788,7 @@ export default function RabPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-11 sm:h-9 px-3 text-xs text-muted-foreground hover:text-destructive"
+                              className="min-h-11 px-3 text-xs text-muted-foreground hover:text-destructive"
                             >
                               <Trash className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> Hapus
                             </Button>
